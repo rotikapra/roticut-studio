@@ -1,6 +1,6 @@
 /* =====================================================================
-   inspector.js — "Inspector" panel: effetti raggruppati,
-   keyframe, transizioni, flip, editor titoli, audio.
+   inspector.js — "Inspector" panel: grouped effects,
+   keyframes, transitions, flip, title editor, audio.
    ===================================================================== */
 import { store, tc, evalParam, evalGain, EASINGS, clipDur, clipSpeed, defaultMask, defaultSecondary } from './state.js';
 import { FX_PARAMS, FX_GROUPS, TRANSITIONS } from './effects.js';
@@ -15,13 +15,13 @@ function localT(clip) {
 
 export function renderInspector() {
   const clip = store.selected();
-  if (!clip) { box.innerHTML = '<div class="empty">Seleziona una clip<br>per regolarne gli effetti</div>'; return; }
+  if (!clip) { box.innerHTML = '<div class="empty">Select a clip<br>to adjust its effects</div>'; return; }
   const m = store.media(clip.mediaId);
   const track = store.track(store.selectedClip.trackId);
   const len = clipDur(clip);
 
   let html = `<div class="insp-clip"><b>${escapeHtml(m ? m.name : 'clip')}</b><br>
-      ${track.name} · durata <span data-clip-dur>${tc(len, store.project.fps)}</span></div>`;
+      ${track.name} · duration <span data-clip-dur>${tc(len, store.project.fps)}</span></div>`;
 
   if (m && m.kind === 'title') html += titleEditor(m);
   if (!m || m.kind !== 'image') html += speedDurGroup(clip);
@@ -29,7 +29,7 @@ export function renderInspector() {
   if (track.type === 'video') {
     for (const g of FX_GROUPS) html += fxGroup(clip, g);
     html += flipRow(clip);
-    html += `<div class="fx-group"><div class="fx-title">Curve RGB</div><div id="curveMount"></div></div>`;
+    html += `<div class="fx-group"><div class="fx-title">RGB curves</div><div id="curveMount"></div></div>`;
     html += colorBalanceGroup(clip);
     html += secondaryGroup(clip);
     html += maskGroup(clip);
@@ -45,7 +45,7 @@ export function renderInspector() {
   }
 }
 
-/* gruppo di effetti con slider + diamante keyframe */
+/* effect group with sliders + keyframe diamond */
 function fxGroup(clip, group) {
   const params = FX_PARAMS.filter(p => p.group === group);
   let rows = '';
@@ -55,24 +55,24 @@ function fxGroup(clip, group) {
     const on = kfd ? ' on' : '';
     rows += `<div class="fx-row kf-row">
         <label>${def.label}</label>
-        <button class="kf-btn${on}" data-kf="${def.key}" title="Keyframe al playhead">◆</button>
+        <button class="kf-btn${on}" data-kf="${def.key}" title="Keyframe at playhead">◆</button>
         <input type="range" data-scope="fx" data-k="${def.key}" min="${def.min}" max="${def.max}" step="${def.step}" value="${v}">
         <span class="val">${fmt(v)}</span>
       </div>`;
     if (kfd) {
       const cur = (clip.ease && clip.ease[def.key]) || 'linear';
       const opts = EASINGS.map(e => `<option value="${e.key}" ${cur === e.key ? 'selected' : ''}>${e.label}</option>`).join('');
-      rows += `<div class="fx-ease"><span>↳ accelerazione</span><select data-ease="${def.key}">${opts}</select></div>`;
+      rows += `<div class="fx-ease"><span>↳ easing</span><select data-ease="${def.key}">${opts}</select></div>`;
     }
   }
   return `<div class="fx-group"><div class="fx-title">${group}</div>${rows}</div>`;
 }
 
 function flipRow(clip) {
-  return `<div class="fx-group"><div class="fx-title">Capovolgi</div>
+  return `<div class="fx-group"><div class="fx-title">Flip</div>
     <div class="toggle-row">
-      <button class="tg${clip.fx.flipH ? ' on' : ''}" data-flip="flipH">Orizzontale</button>
-      <button class="tg${clip.fx.flipV ? ' on' : ''}" data-flip="flipV">Verticale</button>
+      <button class="tg${clip.fx.flipH ? ' on' : ''}" data-flip="flipH">Horizontal</button>
+      <button class="tg${clip.fx.flipV ? ' on' : ''}" data-flip="flipV">Vertical</button>
     </div></div>`;
 }
 
@@ -87,15 +87,15 @@ function colorBalanceGroup(clip) {
       <input type="range" data-lgg-lum="${key}" min="-1" max="1" step="0.02" value="${r.lum || 0}">
     </div>`;
   };
-  return `<div class="fx-group"><div class="fx-title">Bilanciamento colore</div>
-    ${row('shadows', 'Ombre')}
-    ${row('mids', 'Mezzitoni')}
-    ${row('highlights', 'Luci')}
-    <button class="curve-reset" data-lgg-reset="1" style="width:100%;margin-top:6px">Reset bilanciamento</button>
+  return `<div class="fx-group"><div class="fx-title">Color balance</div>
+    ${row('shadows', 'Shadows')}
+    ${row('mids', 'Midtones')}
+    ${row('highlights', 'Highlights')}
+    <button class="curve-reset" data-lgg-reset="1" style="width:100%;margin-top:6px">Reset balance</button>
   </div>`;
 }
 
-/* qualificazione secondaria HSL: corregge solo una banda di tonalità */
+/* secondary HSL qualifier: corrects only a hue band */
 function secondaryGroup(clip) {
   const s = clip.secondary || { on: false };
   const on = !!s.on;
@@ -104,23 +104,23 @@ function secondaryGroup(clip) {
     const r = (label, key, val, min, max, step) => `<div class="fx-row"><label>${label}</label>
         <input type="range" data-sec="${key}" min="${min}" max="${max}" step="${step}" value="${val}">
         <span class="val">${fmt(val)}</span></div>`;
-    rows = `<div class="fx-row"><label>Colore chiave</label><input type="color" data-sec-color="1" value="${s.color || '#cc3030'}"><span></span></div>`
-      + r('Ampiezza ton.', 'range', s.range ?? 0.08, 0.005, 0.5, 0.005)
-      + r('Morbidezza', 'soft', s.soft ?? 0.08, 0, 0.3, 0.005)
-      + r('Saturazione min', 'satMin', s.satMin ?? 0.15, 0, 1, 0.01)
-      + `<div class="fx-title" style="margin-top:6px">Correzione</div>`
-      + r('Sposta tonalità', 'dHue', s.dHue ?? 0, -180, 180, 1)
-      + r('Saturazione', 'dSat', s.dSat ?? 0, -1, 1, 0.02)
-      + r('Luminosità', 'dLum', s.dLum ?? 0, -1, 1, 0.02);
+    rows = `<div class="fx-row"><label>Key color</label><input type="color" data-sec-color="1" value="${s.color || '#cc3030'}"><span></span></div>`
+      + r('Hue range', 'range', s.range ?? 0.08, 0.005, 0.5, 0.005)
+      + r('Softness', 'soft', s.soft ?? 0.08, 0, 0.3, 0.005)
+      + r('Min saturation', 'satMin', s.satMin ?? 0.15, 0, 1, 0.01)
+      + `<div class="fx-title" style="margin-top:6px">Correction</div>`
+      + r('Shift hue', 'dHue', s.dHue ?? 0, -180, 180, 1)
+      + r('Saturation', 'dSat', s.dSat ?? 0, -1, 1, 0.02)
+      + r('Brightness', 'dLum', s.dLum ?? 0, -1, 1, 0.02);
   }
-  return `<div class="fx-group"><div class="fx-title">Secondaria HSL</div>
-    <div class="toggle-row"><button class="tg${on ? ' on' : ''}" data-sec-toggle="1">${on ? 'Attiva' : 'Disattivata'}</button></div>
+  return `<div class="fx-group"><div class="fx-title">Secondary HSL</div>
+    <div class="toggle-row"><button class="tg${on ? ' on' : ''}" data-sec-toggle="1">${on ? 'On' : 'Off'}</button></div>
     ${rows}
-    ${on ? '<p class="hint">Corregge solo i pixel nella banda di tonalità scelta. Anteprima ed export browser.</p>' : ''}
+    ${on ? '<p class="hint">Corrects only the pixels within the chosen hue band. Preview and browser export.</p>' : ''}
   </div>`;
 }
 
-/* maschera della clip (ellisse / rettangolo con feather, opz. invertita) */
+/* clip mask (ellipse / rectangle with feather, optionally inverted) */
 function maskGroup(clip) {
   const mk = (clip.mask && clip.mask.type) ? clip.mask : { type: 'none' };
   const t = mk.type || 'none';
@@ -130,41 +130,41 @@ function maskGroup(clip) {
     const r = (label, key, val, min, max, step) => `<div class="fx-row"><label>${label}</label>
         <input type="range" data-mask="${key}" min="${min}" max="${max}" step="${step}" value="${val}">
         <span class="val">${fmt(val)}</span></div>`;
-    rows = r('Centro X', 'cx', mk.cx ?? 0.5, 0, 1, 0.005)
-         + r('Centro Y', 'cy', mk.cy ?? 0.5, 0, 1, 0.005)
-         + r('Larghezza', 'w', mk.w ?? 0.35, 0.02, 0.5, 0.005)
-         + r('Altezza', 'h', mk.h ?? 0.35, 0.02, 0.5, 0.005)
-         + r('Sfumatura', 'feather', mk.feather ?? 0.06, 0, 0.3, 0.005)
-         + `<div class="toggle-row"><button class="tg${mk.invert ? ' on' : ''}" data-mask-invert="1">Inverti maschera</button></div>`;
+    rows = r('Center X', 'cx', mk.cx ?? 0.5, 0, 1, 0.005)
+         + r('Center Y', 'cy', mk.cy ?? 0.5, 0, 1, 0.005)
+         + r('Width', 'w', mk.w ?? 0.35, 0.02, 0.5, 0.005)
+         + r('Height', 'h', mk.h ?? 0.35, 0.02, 0.5, 0.005)
+         + r('Feather', 'feather', mk.feather ?? 0.06, 0, 0.3, 0.005)
+         + `<div class="toggle-row"><button class="tg${mk.invert ? ' on' : ''}" data-mask-invert="1">Invert mask</button></div>`;
   }
-  return `<div class="fx-group"><div class="fx-title">Maschera</div>
-    <div class="fx-row"><label>Forma</label>
-      <select data-mask-type="1" style="width:100%">${opt('none', 'Nessuna')}${opt('ellipse', 'Ellisse')}${opt('rect', 'Rettangolo')}</select></div>
+  return `<div class="fx-group"><div class="fx-title">Mask</div>
+    <div class="fx-row"><label>Shape</label>
+      <select data-mask-type="1" style="width:100%">${opt('none', 'None')}${opt('ellipse', 'Ellipse')}${opt('rect', 'Rectangle')}</select></div>
     ${rows}
-    ${t !== 'none' ? '<p class="hint">La maschera ritaglia la clip (le tracce sotto restano visibili). Onorata in anteprima ed export browser.</p>' : ''}
+    ${t !== 'none' ? '<p class="hint">The mask crops the clip (tracks below stay visible). Honored in preview and browser export.</p>' : ''}
   </div>`;
 }
 
-/* velocità / durata della clip (slow & fast motion) */
+/* clip speed / duration (slow & fast motion) */
 function speedDurGroup(clip) {
   const sp = clipSpeed(clip);
   const pct = Math.round(sp * 100);
   const dur = clipDur(clip);
   const presets = [25, 50, 100, 200, 400]
     .map(p => `<button class="sp-preset${pct === p ? ' on' : ''}" data-sp="${p / 100}">${p}%</button>`).join('');
-  return `<div class="fx-group"><div class="fx-title">Velocità / Durata</div>
-    <div class="fx-row"><label>Velocità</label>
+  return `<div class="fx-group"><div class="fx-title">Speed / Duration</div>
+    <div class="fx-row"><label>Speed</label>
       <input type="range" data-speed="1" min="0.1" max="4" step="0.05" value="${sp}">
       <span class="val" data-speed-val>${pct}%</span></div>
     <div class="sp-presets">${presets}</div>
-    <p class="hint" data-speed-dur>Durata risultante: ${tc(dur, store.project.fps)}</p>
+    <p class="hint" data-speed-dur>Resulting duration: ${tc(dur, store.project.fps)}</p>
   </div>`;
 }
 
 function transitionRow(clip) {
   const opts = TRANSITIONS.map(t => `<option value="${t.key}" ${clip.transType === t.key ? 'selected' : ''}>${t.label}</option>`).join('');
-  return `<div class="fx-group"><div class="fx-title">Transizione in entrata</div>
-    <p class="hint">Sovrapponi questa clip alla precedente sulla stessa traccia per attivarla.</p>
+  return `<div class="fx-group"><div class="fx-title">Incoming transition</div>
+    <p class="hint">Overlap this clip with the previous one on the same track to activate it.</p>
     <select data-trans="1" style="width:100%">${opts}</select></div>`;
 }
 
@@ -173,13 +173,13 @@ function audioGroup(clip) {
   const gv = evalGain(clip, localT(clip));
   let vol = `<div class="fx-row kf-row">
       <label>Volume</label>
-      <button class="kf-btn${kfd ? ' on' : ''}" data-kfaudio="gain" title="Keyframe volume al playhead">◆</button>
+      <button class="kf-btn${kfd ? ' on' : ''}" data-kfaudio="gain" title="Volume keyframe at playhead">◆</button>
       <input type="range" data-scope="audio" data-k="gain" min="0" max="2" step="0.01" value="${gv}">
       <span class="val">${fmt(gv)}</span></div>`;
   if (kfd) {
     const cur = (clip.ease && clip.ease.gain) || 'linear';
     const opts = EASINGS.map(e => `<option value="${e.key}" ${cur === e.key ? 'selected' : ''}>${e.label}</option>`).join('');
-    vol += `<div class="fx-ease"><span>↳ accelerazione</span><select data-easeaudio="gain">${opts}</select></div>`;
+    vol += `<div class="fx-ease"><span>↳ easing</span><select data-easeaudio="gain">${opts}</select></div>`;
   }
   return `<div class="fx-group"><div class="fx-title">Audio</div>
       ${vol}
@@ -201,41 +201,41 @@ function titleEditor(m) {
   const fontOpts = TITLE_FONTS.map(f => `<option value="${f}" ${t.font===f?'selected':''}>${f}</option>`).join('');
   const styleBtns = TITLE_STYLES.map((s, i) => `<button class="title-style" data-tstyle="${i}">${s.name}</button>`).join('');
   const animOpts = TITLE_ANIMS.map(a => `<option value="${a.key}" ${anim.type===a.key?'selected':''}>${a.label}</option>`).join('');
-  return `<div class="fx-group"><div class="fx-title">Stili titolo</div>
+  return `<div class="fx-group"><div class="fx-title">Title styles</div>
     <div class="title-styles">${styleBtns}</div></div>
-   <div class="fx-group"><div class="fx-title">Testo</div>
+   <div class="fx-group"><div class="fx-title">Text</div>
     <textarea class="title-text" rows="2" style="width:100%">${escapeHtml(t.text)}</textarea>
     <div class="fx-row"><label>Font</label><select data-ti="font" style="width:100%">${fontOpts}</select></div>
-    <div class="fx-row"><label>Dimensione</label><input type="range" data-ti="fontSize" min="20" max="240" step="1" value="${t.fontSize}"><span class="val">${t.fontSize}</span></div>
-    <div class="fx-row"><label>Colore</label><input type="color" data-ti="color" value="${t.color}"><span></span></div>
+    <div class="fx-row"><label>Size</label><input type="range" data-ti="fontSize" min="20" max="240" step="1" value="${t.fontSize}"><span class="val">${t.fontSize}</span></div>
+    <div class="fx-row"><label>Color</label><input type="color" data-ti="color" value="${t.color}"><span></span></div>
     <div class="toggle-row">
-      <select data-ti="align"><option value="left" ${t.align==='left'?'selected':''}>Sinistra</option><option value="center" ${t.align==='center'?'selected':''}>Centro</option><option value="right" ${t.align==='right'?'selected':''}>Destra</option></select>
-      <select data-ti="valign"><option value="top" ${t.valign==='top'?'selected':''}>Alto</option><option value="middle" ${t.valign==='middle'?'selected':''}>Mezzo</option><option value="bottom" ${t.valign==='bottom'?'selected':''}>Basso</option></select>
+      <select data-ti="align"><option value="left" ${t.align==='left'?'selected':''}>Left</option><option value="center" ${t.align==='center'?'selected':''}>Center</option><option value="right" ${t.align==='right'?'selected':''}>Right</option></select>
+      <select data-ti="valign"><option value="top" ${t.valign==='top'?'selected':''}>Top</option><option value="middle" ${t.valign==='middle'?'selected':''}>Middle</option><option value="bottom" ${t.valign==='bottom'?'selected':''}>Bottom</option></select>
     </div>
     <div class="toggle-row">
-      <button class="tg${t.bold?' on':''}" data-ti-tg="bold">Grassetto</button>
-      <button class="tg${t.italic?' on':''}" data-ti-tg="italic">Corsivo</button>
-      <button class="tg${t.shadow?' on':''}" data-ti-tg="shadow">Ombra</button>
+      <button class="tg${t.bold?' on':''}" data-ti-tg="bold">Bold</button>
+      <button class="tg${t.italic?' on':''}" data-ti-tg="italic">Italic</button>
+      <button class="tg${t.shadow?' on':''}" data-ti-tg="shadow">Shadow</button>
     </div></div>
-   <div class="fx-group"><div class="fx-title">Contorno e sfondo</div>
-    <div class="fx-row"><label>Contorno</label><input type="color" data-ti-stroke="color" value="${stroke.color}"><span></span></div>
-    <div class="fx-row"><label>Spessore</label><input type="range" data-ti-stroke="width" min="0" max="20" step="1" value="${stroke.width}"><span class="val">${stroke.width}</span></div>
-    <div class="fx-row"><label>Sfondo</label><input type="color" data-ti="bg" value="${t.bg && t.bg!=='transparent' ? t.bg : '#000000'}"><span></span></div>
-    <div class="fx-row"><label>Opacità sf.</label><input type="range" data-ti="bgOpacity" min="0" max="1" step="0.05" value="${t.bgOpacity ?? 0.55}"><span class="val">${t.bgOpacity ?? 0.55}</span></div>
+   <div class="fx-group"><div class="fx-title">Outline and background</div>
+    <div class="fx-row"><label>Outline</label><input type="color" data-ti-stroke="color" value="${stroke.color}"><span></span></div>
+    <div class="fx-row"><label>Thickness</label><input type="range" data-ti-stroke="width" min="0" max="20" step="1" value="${stroke.width}"><span class="val">${stroke.width}</span></div>
+    <div class="fx-row"><label>Background</label><input type="color" data-ti="bg" value="${t.bg && t.bg!=='transparent' ? t.bg : '#000000'}"><span></span></div>
+    <div class="fx-row"><label>Bg opacity</label><input type="range" data-ti="bgOpacity" min="0" max="1" step="0.05" value="${t.bgOpacity ?? 0.55}"><span class="val">${t.bgOpacity ?? 0.55}</span></div>
     <div class="toggle-row">
-      <button class="tg${t.band?' on':''}" data-ti-tg="band">Banda (lower third)</button>
-      <button class="tg${(t.bg && t.bg!=='transparent')?' on':''}" data-ti-bgtoggle="1">Sfondo on/off</button>
+      <button class="tg${t.band?' on':''}" data-ti-tg="band">Band (lower third)</button>
+      <button class="tg${(t.bg && t.bg!=='transparent')?' on':''}" data-ti-bgtoggle="1">Background on/off</button>
     </div></div>
-   <div class="fx-group"><div class="fx-title">Animazione</div>
-    <div class="fx-row"><label>Tipo</label><select data-ti-anim="type" style="width:100%">${animOpts}</select></div>
-    <div class="fx-row"><label>Durata</label><input type="range" data-ti-anim="dur" min="0.2" max="4" step="0.1" value="${anim.dur ?? 1}"><span class="val">${anim.dur ?? 1}</span></div>
-    <p class="hint">Le animazioni si vedono in anteprima e nell'export browser.</p>
+   <div class="fx-group"><div class="fx-title">Animation</div>
+    <div class="fx-row"><label>Type</label><select data-ti-anim="type" style="width:100%">${animOpts}</select></div>
+    <div class="fx-row"><label>Duration</label><input type="range" data-ti-anim="dur" min="0.2" max="4" step="0.1" value="${anim.dur ?? 1}"><span class="val">${anim.dur ?? 1}</span></div>
+    <p class="hint">Animations are visible in the preview and in the browser export.</p>
    </div>`;
 }
 
 /* ---------- wiring ---------- */
 function wire(clip, m, track) {
-  // slider effetti / clip
+  // effect / clip sliders
   box.querySelectorAll('input[type=range][data-k]').forEach(inp => {
     inp.addEventListener('input', () => {
       const key = inp.dataset.k, scope = inp.dataset.scope, v = parseFloat(inp.value);
@@ -243,7 +243,7 @@ function wire(clip, m, track) {
         if (clip.kf && clip.kf[key] && clip.kf[key].length) addKf(clip, key, localT(clip), v);
         else clip.fx[key] = v;
       } else if (scope === 'audio') {
-        // volume con keyframe (se attivi) altrimenti volume base
+        // volume with keyframes (if active), otherwise base volume
         if (clip.kf && clip.kf.gain && clip.kf.gain.length) addKf(clip, 'gain', localT(clip), v);
         else clip.gain = v;
       } else clip[key] = v;
@@ -251,7 +251,7 @@ function wire(clip, m, track) {
       store.emit('inspector');
     });
   });
-  // keyframe diamanti (fx)
+  // keyframe diamonds (fx)
   box.querySelectorAll('.kf-btn[data-kf]').forEach(btn => {
     btn.addEventListener('click', () => {
       const key = btn.dataset.kf;
@@ -261,7 +261,7 @@ function wire(clip, m, track) {
       store.emit('inspector');
     });
   });
-  // keyframe diamante (volume audio)
+  // keyframe diamond (audio volume)
   box.querySelectorAll('.kf-btn[data-kfaudio]').forEach(btn => {
     btn.addEventListener('click', () => {
       const v = evalGain(clip, localT(clip));
@@ -270,13 +270,13 @@ function wire(clip, m, track) {
       store.emit('inspector');
     });
   });
-  // easing keyframe (fx)
+  // keyframe easing (fx)
   box.querySelectorAll('[data-ease]').forEach(sel => sel.addEventListener('change', () => {
     if (!clip.ease) clip.ease = {};
     clip.ease[sel.dataset.ease] = sel.value;
     store.emit('inspector');
   }));
-  // easing keyframe (volume audio)
+  // keyframe easing (audio volume)
   box.querySelectorAll('[data-easeaudio]').forEach(sel => sel.addEventListener('change', () => {
     if (!clip.ease) clip.ease = {};
     clip.ease.gain = sel.value;
@@ -286,18 +286,18 @@ function wire(clip, m, track) {
   box.querySelectorAll('[data-flip]').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.flip; clip.fx[k] = clip.fx[k] ? 0 : 1; b.classList.toggle('on'); store.emit('inspector');
   }));
-  // transizione
+  // transition
   const ts = box.querySelector('[data-trans]');
   if (ts) ts.addEventListener('change', () => { clip.transType = ts.value; store.emit('clips'); });
 
-  // velocità / durata (aggiorna timeline + etichette senza ricostruire l'inspector)
+  // speed / duration (updates the timeline + labels without rebuilding the inspector)
   const spRange = box.querySelector('[data-speed]');
   const applySpeed = (v) => {
     clip.speed = Math.max(0.1, Math.min(4, v));
     const pct = Math.round(clip.speed * 100);
     const dur = clipDur(clip);
     const sv = box.querySelector('[data-speed-val]'); if (sv) sv.textContent = pct + '%';
-    const sd = box.querySelector('[data-speed-dur]'); if (sd) sd.textContent = 'Durata risultante: ' + tc(dur, store.project.fps);
+    const sd = box.querySelector('[data-speed-dur]'); if (sd) sd.textContent = 'Resulting duration: ' + tc(dur, store.project.fps);
     const cd = box.querySelector('[data-clip-dur]'); if (cd) cd.textContent = tc(dur, store.project.fps);
     box.querySelectorAll('.sp-preset').forEach(b => b.classList.toggle('on', Math.round(parseFloat(b.dataset.sp) * 100) === pct));
     if (spRange && document.activeElement !== spRange) spRange.value = clip.speed;
@@ -306,7 +306,7 @@ function wire(clip, m, track) {
   if (spRange) spRange.addEventListener('input', () => applySpeed(parseFloat(spRange.value)));
   box.querySelectorAll('.sp-preset').forEach(b => b.addEventListener('click', () => applySpeed(parseFloat(b.dataset.sp))));
 
-  // bilanciamento colore (Lift/Gamma/Gain) — aggiorna senza ricostruire l'inspector
+  // color balance (Lift/Gamma/Gain) — updates without rebuilding the inspector
   box.querySelectorAll('[data-lgg-color]').forEach(inp => inp.addEventListener('input', () => {
     const k = inp.dataset.lggColor; (clip.color[k] || (clip.color[k] = {})).color = inp.value; store.emit('touch');
   }));
@@ -319,7 +319,7 @@ function wire(clip, m, track) {
     store.emit('inspector');
   });
 
-  // secondaria HSL
+  // secondary HSL
   const stog = box.querySelector('[data-sec-toggle]');
   if (stog) stog.addEventListener('click', () => {
     if (!clip.secondary) clip.secondary = defaultSecondary();
@@ -338,7 +338,7 @@ function wire(clip, m, track) {
     store.emit('touch');
   }));
 
-  // maschera
+  // mask
   const mtype = box.querySelector('[data-mask-type]');
   if (mtype) mtype.addEventListener('change', () => {
     if (mtype.value === 'none') clip.mask = null;
@@ -360,7 +360,7 @@ function wire(clip, m, track) {
     clip.mask.invert = !clip.mask.invert; minv.classList.toggle('on'); store.emit('touch');
   });
 
-  // titolo
+  // title
   if (m && m.kind === 'title') {
     const txt = box.querySelector('.title-text');
     if (txt) txt.addEventListener('input', () => { m.title.text = txt.value; updateTitle(m); });
@@ -372,7 +372,7 @@ function wire(clip, m, track) {
     box.querySelectorAll('[data-ti-tg]').forEach(b => b.addEventListener('click', () => {
       const k = b.dataset.tiTg; m.title[k] = !m.title[k]; b.classList.toggle('on'); updateTitle(m);
     }));
-    // contorno
+    // outline
     box.querySelectorAll('[data-ti-stroke]').forEach(inp => inp.addEventListener('input', () => {
       if (!m.title.stroke) m.title.stroke = { color: '#000000', width: 0 };
       const k = inp.dataset.tiStroke;
@@ -380,7 +380,7 @@ function wire(clip, m, track) {
       const val = inp.parentElement.querySelector('.val'); if (val) val.textContent = inp.value;
       updateTitle(m);
     }));
-    // animazione
+    // animation
     box.querySelectorAll('[data-ti-anim]').forEach(inp => inp.addEventListener('input', () => {
       if (!m.title.anim) m.title.anim = { type: 'none', dur: 1 };
       const k = inp.dataset.tiAnim;
@@ -388,14 +388,14 @@ function wire(clip, m, track) {
       const val = inp.parentElement.querySelector('.val'); if (val) val.textContent = inp.value;
       updateTitle(m);
     }));
-    // sfondo on/off
+    // background on/off
     const bgT = box.querySelector('[data-ti-bgtoggle]');
     if (bgT) bgT.addEventListener('click', () => {
       if (m.title.bg && m.title.bg !== 'transparent') m.title.bg = 'transparent';
       else m.title.bg = (box.querySelector('[data-ti="bg"]') || {}).value || '#000000';
       bgT.classList.toggle('on'); updateTitle(m);
     });
-    // stili preset
+    // preset styles
     box.querySelectorAll('[data-tstyle]').forEach(b => b.addEventListener('click', () => {
       const s = TITLE_STYLES[parseInt(b.dataset.tstyle)].s;
       Object.assign(m.title, JSON.parse(JSON.stringify(s)));
@@ -404,7 +404,7 @@ function wire(clip, m, track) {
   }
 }
 
-/* aggiorna i valori degli slider quando si sposta il playhead (senza ricostruire) */
+/* updates the slider values when the playhead moves (without rebuilding) */
 export function syncInspectorValues() {
   const clip = store.selected(); if (!clip) return;
   const t = localT(clip);

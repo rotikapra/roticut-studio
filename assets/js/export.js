@@ -1,7 +1,7 @@
 /* =====================================================================
-   export.js — render del video finale
-     • server: ffmpeg (qualità piena) via export.php
-     • browser: MediaRecorder su canvas+audio (offline, nessuna dipendenza)
+   export.js — final video render
+     • server: ffmpeg (full quality) via export.php
+     • browser: MediaRecorder on canvas+audio (offline, no dependencies)
    ===================================================================== */
 import { store } from './state.js';
 import { audio } from './audio.js';
@@ -15,16 +15,16 @@ export async function runExport(opts, ui) {
   // opts: { res:'1280x720', fmt:'mp4'|'webm', engine:'auto'|'server'|'wasm' }
   const wantServer = opts.engine === 'server' || opts.engine === 'auto';
   if (wantServer) {
-    ui.progress(5, 'Verifico il server…');
+    ui.progress(5, 'Checking the server…');
     const eng = await api.checkEngine();
     if (eng.server && eng.ffmpeg) {
       try { return await serverRender(opts, ui); }
       catch (e) {
         if (opts.engine === 'server') throw e;
-        ui.log('Server fallito, passo al browser…');
+        ui.log('Server failed, switching to the browser…');
       }
     } else if (opts.engine === 'server') {
-      throw new Error('Server ffmpeg non disponibile su questo hosting');
+      throw new Error('ffmpeg server not available on this host');
     }
   }
   return await browserRender(opts, ui);
@@ -32,14 +32,14 @@ export async function runExport(opts, ui) {
 
 /* ---------------- server (ffmpeg) ---------------- */
 async function serverRender(opts, ui) {
-  ui.progress(15, 'Carico i media sul server…');
+  ui.progress(15, 'Uploading media to the server…');
   await uploadAllMedia();
   const haveAll = store.project.media.every(m => m.serverSrc || m.kind === 'image');
-  if (!haveAll) throw new Error('Upload media incompleto');
-  ui.progress(40, 'ffmpeg sta renderizzando…');
+  if (!haveAll) throw new Error('Media upload incomplete');
+  ui.progress(40, 'ffmpeg is rendering…');
   const r = await api.serverExport(store.project, opts);
-  if (!r.ok) throw new Error(r.error || 'render server fallito');
-  ui.progress(100, 'Completato');
+  if (!r.ok) throw new Error(r.error || 'server render failed');
+  ui.progress(100, 'Done');
   return { url: r.url, kind: 'server' };
 }
 
@@ -47,15 +47,15 @@ async function serverRender(opts, ui) {
 function browserRender(opts, ui) {
   return new Promise((resolve, reject) => {
     const dur = store.duration();
-    if (dur <= 0) return reject(new Error('Timeline vuota'));
+    if (dur <= 0) return reject(new Error('Timeline is empty'));
 
     const fps = store.project.fps;
     const mime = pickMime(opts.fmt);
-    if (!mime) return reject(new Error('MediaRecorder non supportato dal browser'));
+    if (!mime) return reject(new Error('MediaRecorder is not supported by this browser'));
 
-    ui.progress(8, 'Preparo la registrazione (tempo reale)…');
+    ui.progress(8, 'Preparing the recording (real time)…');
 
-    // stream video dal canvas WebGL + stream audio dal master
+    // video stream from the WebGL canvas + audio stream from the master
     const vStream = canvas.captureStream(fps);
     const aDest = audio.ctx.createMediaStreamDestination();
     audio.master.connect(aDest);
@@ -69,19 +69,19 @@ function browserRender(opts, ui) {
     try { rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000 }); }
     catch (e) { return reject(e); }
     rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-    rec.onerror = e => { setExportMode(false); reject(e.error || new Error('errore registrazione')); };
+    rec.onerror = e => { setExportMode(false); reject(e.error || new Error('recording error')); };
     rec.onstop = () => {
       try { audio.master.disconnect(aDest); } catch (_) {}
-      setExportMode(false);   // ripristina l'uso del proxy in editing
+      setExportMode(false);   // restore proxy use while editing
       const blob = new Blob(chunks, { type: mime });
       const url = URL.createObjectURL(blob);
-      ui.progress(100, 'Completato');
+      ui.progress(100, 'Done');
       resolve({ url, kind: 'browser', filename: safeName() + '.' + (mime.includes('mp4') ? 'mp4' : 'webm') });
     };
 
-    // export sempre alla risoluzione piena (no proxy)
+    // always export at full resolution (no proxy)
     setExportMode(true);
-    // avvia dall'inizio e registra in tempo reale
+    // start from the beginning and record in real time
     seek(0);
     setTimeout(() => {
       rec.start(200);
@@ -89,13 +89,13 @@ function browserRender(opts, ui) {
       const t0 = performance.now();
       const tick = setInterval(() => {
         const pct = Math.min(99, 8 + (store.playhead / dur) * 90);
-        ui.progress(pct, `Registrazione ${Math.round(store.playhead)}s / ${Math.round(dur)}s`);
+        ui.progress(pct, `Recording ${Math.round(store.playhead)}s / ${Math.round(dur)}s`);
         if (!store.playing || store.playhead >= dur - 0.05) {
           clearInterval(tick);
           pause();
           setTimeout(() => { try { rec.stop(); } catch (_) {} }, 300);
         }
-        // guardia anti-blocco
+        // anti-hang guard
         if (performance.now() - t0 > (dur + 5) * 1000 + 8000) { clearInterval(tick); try { rec.stop(); } catch (_) {} }
       }, 200);
     }, 250);

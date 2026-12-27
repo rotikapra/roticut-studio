@@ -1,14 +1,14 @@
 /* =====================================================================
-   settings.js — impostazioni applicative persistenti (localStorage).
-   Le impostazioni di *sequenza* (fps, risoluzione, sample rate) vivono nel
-   progetto; qui stanno le preferenze app: motore/render e proxy.
+   settings.js — persistent application settings (localStorage).
+   *Sequence* settings (fps, resolution, sample rate) live in the
+   project; app preferences (engine/render and proxy) live here.
    ===================================================================== */
 
 const KEY = 'rc-settings-v1';
 const DEFAULTS = {
   defaultEngine: 'auto',   // auto | server | wasm
-  serverBase: '',          // base URL del backend (vuoto = stessa origine)
-  proxyWidth: 640,         // larghezza proxy predefinita
+  serverBase: '',          // backend base URL (empty = same origin)
+  proxyWidth: 640,         // default proxy width
 };
 
 let cur = load();
@@ -24,5 +24,5 @@ export function saveSettings(patch) {
   return cur;
 }
 
-/* base URL per le chiamate al backend (senza slash finale) */
+/* base URL for backend calls (no trailing slash) */
 export function serverBase() { return (cur.serverBase || '').replace(/\/+$/, ''); }

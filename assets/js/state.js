@@ -1,5 +1,5 @@
 /* =====================================================================
-   state.js — modello progetto (EDL) + store osservabile
+   state.js — project model (EDL) + observable store
    ===================================================================== */
 
 import { defaultFx, FX_PARAMS } from './effects.js';
@@ -7,7 +7,7 @@ import { defaultFx, FX_PARAMS } from './effects.js';
 let _uid = 1;
 export const uid = (p = 'id') => `${p}${(_uid++).toString(36)}${Date.now().toString(36).slice(-3)}`;
 
-export function newProject(name = 'Progetto senza titolo') {
+export function newProject(name = 'Untitled project') {
   return {
     id: uid('prj'),
     name,
@@ -17,7 +17,7 @@ export function newProject(name = 'Progetto senza titolo') {
     sampleRate: 48000,
     media: [],          // {id,name,kind:'video'|'audio'|'image'|'title'|'sequence',src,duration,width,height,hasAudio}
     markers: [],        // {id,t,label}
-    nests: [],          // sequenze annidate: {id,name,tracks:[...]}
+    nests: [],          // nested sequences: {id,name,tracks:[...]}
     tracks: [
       { id: uid('v'), type: 'video', name: 'V2', clips: [], mute: false, solo: false },
       { id: uid('v'), type: 'video', name: 'V1', clips: [], mute: false, solo: false },
@@ -27,13 +27,13 @@ export function newProject(name = 'Progetto senza titolo') {
   };
 }
 
-/* curve RGB di default (identità) */
+/* default RGB curves (identity) */
 export function defaultCurves() {
   const id = () => [{ x: 0, y: 0 }, { x: 1, y: 1 }];
   return { rgb: id(), r: id(), g: id(), b: id() };
 }
 
-/* bilanciamento colore neutro (ombre/mezzitoni/luci) */
+/* neutral color balance (shadows/midtones/highlights) */
 export function defaultColor() {
   const n = () => ({ color: '#808080', lum: 0 });
   return { shadows: n(), mids: n(), highlights: n() };
@@ -48,58 +48,58 @@ export function makeClip(media, start, trackType) {
     start,
     in: 0,
     out: dur,
-    speed: 1,                 // velocità di riproduzione (1 = normale, >1 più veloce, <1 più lento)
+    speed: 1,                 // playback speed (1 = normal, >1 faster, <1 slower)
     gain: 1,
-    pan: 0,                   // panoramica stereo audio (-1 = sinistra, +1 = destra)
+    pan: 0,                   // audio stereo pan (-1 = left, +1 = right)
     fadeIn: 0,
     fadeOut: 0,
-    transType: 'dissolve',    // tipo transizione in entrata (quando sovrapposta alla precedente)
+    transType: 'dissolve',    // incoming transition type (when overlapping the previous clip)
     fx: defaultFx(),
-    kf: {},                   // keyframe per parametro: { key: [{t,v}, ...] } (t = secondi dall'inizio clip)
-    ease: {},                 // easing per parametro keyframato: { key: 'linear'|'in'|'out'|'inout'|'hold' }
-    curves: defaultCurves(),  // curve RGB di color grading
-    color: defaultColor(),    // bilanciamento Lift/Gamma/Gain
+    kf: {},                   // keyframes per parameter: { key: [{t,v}, ...] } (t = seconds from clip start)
+    ease: {},                 // easing per keyframed parameter: { key: 'linear'|'in'|'out'|'inout'|'hold' }
+    curves: defaultCurves(),  // RGB color-grading curves
+    color: defaultColor(),    // Lift/Gamma/Gain balance
     mask: null,               // maschera {type:'ellipse'|'rect',cx,cy,w,h,feather,invert}
-    secondary: null,          // qualificazione HSL {on,color,range,soft,satMin,dHue,dSat,dLum}
+    secondary: null,          // HSL qualifier {on,color,range,soft,satMin,dHue,dSat,dLum}
   };
 }
 
-/* maschera di default (ellisse centrata) */
+/* default mask (centered ellipse) */
 export function defaultMask() {
   return { type: 'ellipse', cx: 0.5, cy: 0.5, w: 0.35, h: 0.35, feather: 0.06, invert: false };
 }
 
-/* qualificazione secondaria HSL di default */
+/* default secondary HSL qualifier */
 export function defaultSecondary() {
   return { on: true, color: '#cc3030', range: 0.08, soft: 0.08, satMin: 0.15, dHue: 0, dSat: 0, dLum: 0 };
 }
 
-/* ---- velocità clip ----
-   La durata sulla timeline è (out-in)/speed; un tempo locale (timeline) si
-   mappa al tempo sorgente con in + localT*speed. */
+/* ---- clip speed ----
+   The duration on the timeline is (out-in)/speed; a local (timeline) time
+   maps to source time as in + localT*speed. */
 export function clipSpeed(clip) { return (clip && clip.speed) ? clip.speed : 1; }
 export function clipDur(clip) { return (clip.out - clip.in) / clipSpeed(clip); }
 export function srcAt(clip, localT) { return clip.in + localT * clipSpeed(clip); }
 
-/* curve di easing per i keyframe */
+/* easing curves for keyframes */
 export const EASINGS = [
-  { key: 'linear', label: 'Lineare' },
+  { key: 'linear', label: 'Linear' },
   { key: 'in',     label: 'Ease In' },
   { key: 'out',    label: 'Ease Out' },
   { key: 'inout',  label: 'Ease In/Out' },
-  { key: 'hold',   label: 'Hold (a scatti)' },
+  { key: 'hold',   label: 'Hold (stepped)' },
 ];
 export function applyEase(p, e) {
   switch (e) {
     case 'in':    return p * p;
     case 'out':   return 1 - (1 - p) * (1 - p);
     case 'inout': return p * p * (3 - 2 * p);
-    case 'hold':  return 0;            // resta sul valore precedente fino al keyframe
+    case 'hold':  return 0;            // stays on the previous value until the keyframe
     default:      return p;            // linear
   }
 }
 
-/* valuta un parametro fx tenendo conto dei keyframe + easing; localT = secondi dall'inizio clip */
+/* evaluates an fx parameter accounting for keyframes + easing; localT = seconds from clip start */
 export function evalParam(clip, key, localT) {
   const kfs = clip.kf && clip.kf[key];
   if (kfs && kfs.length) {
@@ -117,7 +117,7 @@ export function evalParam(clip, key, localT) {
   return clip.fx ? (clip.fx[key] ?? 0) : 0;
 }
 
-/* valuta il volume audio (keyframe + easing) a localT; fallback su clip.gain */
+/* evaluates audio volume (keyframes + easing) at localT; falls back to clip.gain */
 export function evalGain(clip, localT) {
   const kfs = clip.kf && clip.kf.gain;
   if (kfs && kfs.length) {
@@ -135,7 +135,7 @@ export function evalGain(clip, localT) {
   return clip.gain ?? 1;
 }
 
-/* tutti i parametri risolti a localT (per il compositor) */
+/* all parameters resolved at localT (for the compositor) */
 export function resolvedParams(clip, localT) {
   const P = {};
   for (const p of FX_PARAMS) P[p.key] = evalParam(clip, p.key, localT);
@@ -148,11 +148,11 @@ class Store {
   constructor() {
     this.project = newProject();
     this.selectedClip = null;   // {trackId, clipId}
-    this.playhead = 0;          // secondi
+    this.playhead = 0;          // seconds
     this.playing = false;
-    this.pxPerSec = 100;        // zoom timeline
+    this.pxPerSec = 100;        // timeline zoom
     this.tool = 'select';       // select | ripple | roll | slip | slide
-    this.snap = true;           // magnete
+    this.snap = true;           // magnet
     this._subs = new Set();
   }
   on(fn) { this._subs.add(fn); return () => this._subs.delete(fn); }
@@ -163,7 +163,7 @@ class Store {
     this.selectedClip = null;
     this.playhead = 0;
     this.playing = false;
-    // riallinea il generatore di id per evitare collisioni
+    // (id generator realignment not needed)
     this.emit('load');
   }
 
@@ -179,10 +179,10 @@ class Store {
     return this.clip(this.selectedClip.trackId, this.selectedClip.clipId);
   }
 
-  /* ---- mutazioni ---- */
+  /* ---- mutations ---- */
   addMedia(m) { this.project.media.push(m); this.emit('media'); }
 
-  /* rimuove un media dal bin + tutte le clip che lo usano */
+  /* removes a media item from the bin + all clips that use it */
   removeMedia(id) {
     this.project.media = this.project.media.filter(m => m.id !== id);
     for (const t of this.project.tracks) t.clips = t.clips.filter(c => c.mediaId !== id);
@@ -211,7 +211,7 @@ class Store {
     this.emit('select');
   }
 
-  /* divide la clip selezionata (o quella sotto al playhead) al playhead */
+  /* splits the selected clip (or the one under the playhead) at the playhead */
   splitAtPlayhead() {
     const t0 = this.playhead;
     let done = false;
@@ -241,13 +241,13 @@ class Store {
     return d;
   }
 
-  /* tracce video dal basso verso l'alto (ordine di compositing) */
+  /* video tracks bottom to top (compositing order) */
   videoTracksBottomUp() {
     return this.project.tracks.filter(t => t.type === 'video').slice().reverse();
   }
   audioTracks() { return this.project.tracks.filter(t => t.type === 'audio'); }
 
-  /* ---- vicini sulla stessa traccia (per roll/slide) ---- */
+  /* ---- neighbours on the same track (for roll/slide) ---- */
   prevClip(track, clip) {
     let best = null;
     for (const c of track.clips) if (c !== clip && c.start < clip.start && (!best || c.start > best.start)) best = c;
@@ -259,7 +259,7 @@ class Store {
     return best;
   }
 
-  /* ---- marcatori ---- */
+  /* ---- markers ---- */
   addMarkerAt(t, label = '') {
     if (!this.project.markers) this.project.markers = [];
     this.project.markers.push({ id: uid('mk'), t: Math.max(0, t), label });
@@ -272,7 +272,7 @@ class Store {
     this.emit('clips');
   }
 
-  /* clip attiva su una traccia ad un certo tempo */
+  /* active clip on a track at a given time */
   clipAt(track, t) {
     for (const c of track.clips) {
       const end = c.start + clipDur(c);
@@ -281,18 +281,18 @@ class Store {
     return null;
   }
 
-  /* tutte le clip attive a t (per rilevare le sovrapposizioni = transizioni) */
+  /* all clips active at t (to detect overlaps = transitions) */
   clipsAt(track, t) {
     return track.clips
       .filter(c => t >= c.start && t < c.start + clipDur(c))
       .sort((a, b) => a.start - b.start);
   }
 
-  /* transizione attiva su una traccia a t: due clip sovrapposte */
+  /* active transition on a track at t: two overlapping clips */
   transitionAt(track, t) {
     const act = this.clipsAt(track, t);
     if (act.length < 2) return null;
-    const A = act[act.length - 2], B = act[act.length - 1];   // A uscente, B entrante
+    const A = act[act.length - 2], B = act[act.length - 1];   // A outgoing, B incoming
     const ovStart = B.start;
     const ovEnd = Math.min(A.start + clipDur(A), B.start + clipDur(B));
     if (t < ovStart || t > ovEnd || ovEnd <= ovStart) return null;

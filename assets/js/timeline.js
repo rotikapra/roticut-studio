@@ -1,5 +1,5 @@
 /* =====================================================================
-   timeline.js — render e interazione timeline multitraccia
+   timeline.js — multitrack timeline rendering and interaction
    ===================================================================== */
 import { store, makeClip, tc, clipDur, clipSpeed } from './state.js';
 import { runtime } from './media.js';
@@ -11,7 +11,7 @@ const tracksEl = document.getElementById('tracks');
 const rulerEl = document.getElementById('ruler');
 const timelineEl = document.getElementById('timeline');
 
-let laneRects = [];   // cache per move tra tracce
+let laneRects = [];   // cache for moving between tracks
 
 export function renderTimeline() {
   renderRuler();
@@ -19,14 +19,14 @@ export function renderTimeline() {
   updatePlayheadUI();
 }
 
-/* ----------------- righello ----------------- */
+/* ----------------- ruler ----------------- */
 function renderRuler() {
   const pps = store.pxPerSec;
   const dur = Math.max(store.duration() + 5, 20);
   const width = dur * pps;
   rulerEl.style.width = width + 'px';
   rulerEl.innerHTML = '';
-  // intervallo etichette ~ ogni 90px
+  // label interval ~ every 90px
   const targets = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300];
   let step = targets.find(s => s * pps >= 70) || 300;
   for (let t = 0; t <= dur; t += step) {
@@ -36,19 +36,19 @@ function renderRuler() {
     tick.innerHTML = `<span>${tc(t, store.project.fps)}</span>`;
     rulerEl.appendChild(tick);
   }
-  // marcatori
+  // markers
   for (const mk of (store.project.markers || [])) {
     const fl = document.createElement('div');
     fl.className = 'tl-marker';
     fl.style.left = (mk.t * pps) + 'px';
-    fl.title = (mk.label ? mk.label + ' — ' : '') + 'clic: vai · doppio clic: elimina';
+    fl.title = (mk.label ? mk.label + ' — ' : '') + 'click: go to · double-click: delete';
     fl.addEventListener('pointerdown', (e) => { e.stopPropagation(); seek(mk.t); });
     fl.addEventListener('dblclick', (e) => { e.stopPropagation(); store.removeMarker(mk.id); });
     rulerEl.appendChild(fl);
   }
 }
 
-/* seek cliccando sul righello */
+/* seek by clicking the ruler */
 rulerEl.addEventListener('pointerdown', (e) => {
   const rect = rulerEl.getBoundingClientRect();
   const x = e.clientX - rect.left;
@@ -59,7 +59,7 @@ rulerEl.addEventListener('pointerdown', (e) => {
   window.addEventListener('pointerup', up);
 });
 
-/* ----------------- tracce + clip ----------------- */
+/* ----------------- tracks + clips ----------------- */
 function renderTracks() {
   const pps = store.pxPerSec;
   const dur = Math.max(store.duration() + 5, 20);
@@ -71,7 +71,7 @@ function renderTracks() {
     row.className = 'track ' + track.type;
     row.dataset.trackId = track.id;
 
-    // testata
+    // header
     const head = document.createElement('div');
     head.className = 'track-head';
     head.innerHTML = `
@@ -80,9 +80,9 @@ function renderTracks() {
         <span class="th-kind">${track.type === 'video' ? 'Video' : 'Audio'}</span>
       </div>
       <div class="th-btns">
-        <button data-b="M" class="${track.mute ? 'on' : ''}" title="Muto">M</button>
+        <button data-b="M" class="${track.mute ? 'on' : ''}" title="Mute">M</button>
         <button data-b="S" class="${track.solo ? 'on' : ''}" title="Solo">S</button>
-        ${track.type === 'audio' ? `<button data-b="D" class="${track.duck ? 'on' : ''}" title="Ducking: abbassa questa traccia quando le altre hanno audio">D</button>` : ''}
+        ${track.type === 'audio' ? `<button data-b="D" class="${track.duck ? 'on' : ''}" title="Ducking: lowers this track when the others have audio">D</button>` : ''}
       </div>`;
     head.querySelector('[data-b="M"]').addEventListener('click', () => {
       track.mute = !track.mute;
@@ -105,16 +105,16 @@ function renderTracks() {
 
     for (const clip of track.clips) lane.appendChild(buildClip(track, clip));
 
-    // drop dal media bin
+    // drop from the media bin
     lane.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
     lane.addEventListener('drop', (e) => {
       e.preventDefault();
       const mediaId = e.dataTransfer.getData('text/media-id');
       const m = store.media(mediaId);
       if (!m) return;
-      // compatibilità traccia
-      if (track.type === 'video' && m.kind === 'audio') return toast('Trascina l\'audio su una traccia A');
-      if (track.type === 'audio' && m.kind !== 'audio') return toast('Le tracce A accettano solo audio');
+      // track compatibility
+      if (track.type === 'video' && m.kind === 'audio') return toast('Drag audio onto an A track');
+      if (track.type === 'audio' && m.kind !== 'audio') return toast('A tracks only accept audio');
       const rect = lane.getBoundingClientRect();
       let start = (e.clientX - rect.left) / store.pxPerSec;
       start = snap(Math.max(0, start), track, null);
@@ -144,7 +144,7 @@ function buildClip(track, clip) {
   label.textContent = m ? m.name : 'clip';
   el.appendChild(label);
 
-  // badge velocità (solo se ≠ 100%)
+  // speed badge (only if ≠ 100%)
   if (Math.abs(sp - 1) > 1e-3) {
     const sb = document.createElement('div');
     sb.className = 'clip-speed';
@@ -166,7 +166,7 @@ function buildClip(track, clip) {
   }
   el.appendChild(body);
 
-  // indicatore transizione: sovrapposizione con la clip precedente sulla stessa traccia
+  // transition indicator: overlap with the previous clip on the same track
   const prev = track.clips.filter(c => c !== clip && c.start < clip.start)
     .sort((a, b) => b.start - a.start)[0];
   if (prev) {
@@ -176,17 +176,17 @@ function buildClip(track, clip) {
       const x = document.createElement('div');
       x.className = 'xfade';
       x.style.width = Math.max(6, ov * pps) + 'px';
-      x.title = 'Transizione: ' + (clip.transType || 'dissolve');
+      x.title = 'Transition: ' + (clip.transType || 'dissolve');
       el.appendChild(x);
     }
   }
 
-  // maniglie trim
+  // trim handles
   const hl = document.createElement('div'); hl.className = 'handle l';
   const hr = document.createElement('div'); hr.className = 'handle r';
   el.appendChild(hl); el.appendChild(hr);
 
-  // selezione + move
+  // selection + move
   el.addEventListener('pointerdown', (e) => {
     if (e.target.classList.contains('handle')) return startTrim(e, track, clip, e.target.classList.contains('l'));
     startMove(e, track, clip);
@@ -194,7 +194,7 @@ function buildClip(track, clip) {
   return el;
 }
 
-/* ----------------- spostamento clip ----------------- */
+/* ----------------- clip move ----------------- */
 function startMove(e, track, clip) {
   e.preventDefault();
   store.select(track.id, clip.id);
@@ -208,7 +208,7 @@ function startMove(e, track, clip) {
   const move = (ev) => {
     const dx = (ev.clientX - startX) / store.pxPerSec;
     clip.start = snap(Math.max(0, origStart + dx), curTrack, clip);
-    // cambio traccia (stesso tipo)
+    // change track (same type)
     const lane = laneRects.find(r => ev.clientY >= r.top && ev.clientY <= r.bottom && r.type === track.type);
     if (lane && lane.trackId !== curTrack.id) {
       const dest = store.track(lane.trackId);
@@ -238,7 +238,7 @@ function startTrim(e, track, clip, left) {
   const o = { start: clip.start, in: clip.in, out: clip.out };
   const m = store.media(clip.mediaId);
   const srcMax = m ? (m.duration || clip.out) : clip.out;
-  const sp = clipSpeed(clip);   // il delta timeline si converte in sorgente con *speed
+  const sp = clipSpeed(clip);   // the timeline delta converts to source time with *speed
 
   const move = (ev) => {
     const d = (ev.clientX - startX) / store.pxPerSec * sp;
@@ -256,7 +256,7 @@ function startTrim(e, track, clip, left) {
   window.addEventListener('pointerup', up);
 }
 
-/* ----------------- strumenti pro ----------------- */
+/* ----------------- pro tools ----------------- */
 function bindDrag(e, onMove) {
   const startX = e.clientX;
   const move = (ev) => onMove((ev.clientX - startX) / store.pxPerSec);
@@ -267,7 +267,7 @@ function bindDrag(e, onMove) {
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(v, hi)); }
 function srcMaxOf(clip) { const m = store.media(clip.mediaId); return m ? (m.duration || clip.out) : clip.out; }
 
-/* SLIP — scorre il contenuto (in/out) senza muovere posizione né durata */
+/* SLIP — shifts the content (in/out) without changing position or duration */
 function slipDrag(e, track, clip) {
   const o = { in: clip.in, out: clip.out };
   const len = o.out - o.in;
@@ -280,7 +280,7 @@ function slipDrag(e, track, clip) {
   });
 }
 
-/* SLIDE — sposta la clip; i vicini si adattano (durata totale invariata) */
+/* SLIDE — moves the clip; neighbours adapt (total duration unchanged) */
 function slideDrag(e, track, clip) {
   const o = { start: clip.start };
   const prev = store.prevClip(track, clip);
@@ -288,7 +288,7 @@ function slideDrag(e, track, clip) {
   const ps = prev ? clipSpeed(prev) : 1, ns = next ? clipSpeed(next) : 1;
   const op = prev ? { out: prev.out, in: prev.in, srcMax: srcMaxOf(prev) } : null;
   const on = next ? { start: next.start, in: next.in, out: next.out } : null;
-  // limiti del movimento d (in secondi timeline); i vicini cambiano in sorgente con la loro speed
+  // limits of movement d (in timeline seconds); neighbours change in source time by their speed
   let dMin = -o.start, dMax = 1e9;
   if (prev) { dMin = Math.max(dMin, (op.in + 0.1 - op.out) / ps); dMax = Math.min(dMax, (op.srcMax - op.out) / ps); }
   if (next) { dMin = Math.max(dMin, -on.in / ns); dMax = Math.min(dMax, ((on.out - 0.1) - on.in) / ns); }
@@ -301,19 +301,19 @@ function slideDrag(e, track, clip) {
   });
 }
 
-/* RIPPLE — taglia un bordo e fa scorrere tutte le clip successive */
+/* RIPPLE — trims an edge and shifts all following clips */
 function rippleTrim(e, track, clip, left) {
   const o = { start: clip.start, in: clip.in, out: clip.out };
   const sp = clipSpeed(clip);
   const srcMax = srcMaxOf(clip);
-  const oldLen = (o.out - o.in) / sp;     // durata timeline iniziale
+  const oldLen = (o.out - o.in) / sp;     // initial timeline duration
   const later = track.clips.filter(c => c !== clip && c.start > o.start + 1e-3).map(c => ({ clip: c, start: c.start }));
   bindDrag(e, (draw) => {
-    const d = draw * sp;                   // delta sorgente
+    const d = draw * sp;                   // source delta
     let dDur;
     if (left) {
       const ni = clamp(o.in + d, 0, o.out - 0.1);
-      clip.in = ni; clip.start = o.start;          // bordo sinistro ancorato
+      clip.in = ni; clip.start = o.start;          // left edge anchored
       dDur = (o.out - ni) / sp - oldLen;
     } else {
       const no = clamp(o.out + d, o.in + 0.1, srcMax);
@@ -326,16 +326,16 @@ function rippleTrim(e, track, clip, left) {
   });
 }
 
-/* ROLL — sposta il punto di taglio tra due clip adiacenti (durata totale invariata) */
+/* ROLL — moves the cut point between two adjacent clips (total duration unchanged) */
 function rollTrim(e, track, clip, left) {
   if (left) {
     const prev = store.prevClip(track, clip);
     if (!prev || Math.abs((prev.start + clipDur(prev)) - clip.start) > 0.05)
-      return toast('Roll: nessuna clip adiacente a sinistra');
+      return toast('Roll: no adjacent clip on the left');
     const o = { start: clip.start, cin: clip.in, pout: prev.out };
     const ps = clipSpeed(prev), cs = clipSpeed(clip);
     const prevSrc = srcMaxOf(prev);
-    // d in secondi timeline; prev cambia in sorgente con ps, clip con cs
+    // d in timeline seconds; prev changes in source time by ps, clip by cs
     const dMin = Math.max(((prev.in + 0.1) - o.pout) / ps, -o.cin / cs);
     const dMax = Math.min((prevSrc - o.pout) / ps, ((clip.out - 0.1) - o.cin) / cs);
     bindDrag(e, (draw) => {
@@ -347,11 +347,11 @@ function rollTrim(e, track, clip, left) {
     const next = store.nextClip(track, clip);
     const clipEnd = clip.start + clipDur(clip);
     if (!next || Math.abs(next.start - clipEnd) > 0.05)
-      return toast('Roll: nessuna clip adiacente a destra');
+      return toast('Roll: no adjacent clip on the right');
     const o = { cout: clip.out, nstart: next.start, nin: next.in };
     const cs = clipSpeed(clip), ns = clipSpeed(next);
     const clipSrc = srcMaxOf(clip);
-    // spostando il taglio di d (timeline): clip cresce, next si accorcia dalla testa
+    // moving the cut by d (timeline): clip grows, next shrinks from its head
     const dMin = Math.max(((clip.in + 0.1) - o.cout) / cs, -o.nin / ns);
     const dMax = Math.min((clipSrc - o.cout) / cs, ((next.out - o.nin) - 0.1) / ns);
     bindDrag(e, (draw) => {

@@ -1,6 +1,6 @@
 /* =====================================================================
-   api-client.js — chiamate al backend PHP (best-effort)
-   L'endpoint base è configurabile dalle Impostazioni (server ffmpeg remoto).
+   api-client.js — calls to the PHP backend (best-effort)
+   The base endpoint is configurable in Settings (remote ffmpeg server).
    ===================================================================== */
 import { serverBase } from './settings.js';
 

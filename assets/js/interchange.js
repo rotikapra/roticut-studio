@@ -1,6 +1,6 @@
 /* =====================================================================
-   interchange.js — import/export nei formati di scambio "originali"
-   supportati dai principali editor: EDL (CMX 3600) e FCPXML.
+   interchange.js — import/export in the standard exchange formats
+   supported by the major editors: EDL (CMX 3600) and FCPXML.
    (Proprietary native project formats of other editors are not supported.)
    ===================================================================== */
 import { store, makeClip, uid, clipDur } from './state.js';
@@ -20,9 +20,9 @@ function f2tc(sec, fps) {
 /* ===================== EXPORT EDL (CMX 3600) ===================== */
 export function toEDL() {
   const p = store.project, fps = p.fps;
-  const lines = [`TITLE: ${(p.name || 'PROGETTO').toUpperCase()}`, 'FCM: NON-DROP FRAME'];
+  const lines = [`TITLE: ${(p.name || 'PROJECT').toUpperCase()}`, 'FCM: NON-DROP FRAME'];
   let ev = 1;
-  // l'EDL classico è mono-traccia: usiamo la prima traccia video
+  // classic EDL is single-track: we use the first video track
   const vtrack = p.tracks.find(t => t.type === 'video' && t.clips.length);
   if (vtrack) {
     const clips = vtrack.clips.slice().sort((a, b) => a.start - b.start);
@@ -87,7 +87,7 @@ ${spine.join('\n')}
 /* ===================== IMPORT FCPXML (base) ===================== */
 export function fromFCPXML(xmlText) {
   const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
-  if (doc.querySelector('parsererror')) throw new Error('XML non valido');
+  if (doc.querySelector('parsererror')) throw new Error('Invalid XML');
 
   const fmt = doc.querySelector('format');
   const fd = fmt ? fmt.getAttribute('frameDuration') : '1/30s';

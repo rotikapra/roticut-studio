@@ -1,6 +1,6 @@
 <?php
 /* =====================================================================
-   _lib.php — utility comuni, SQLite, sicurezza
+   _lib.php — shared utilities, SQLite, security
    ===================================================================== */
 declare(strict_types=1);
 
@@ -43,7 +43,7 @@ function db(): PDO {
     return $pdo;
 }
 
-/* nome file sicuro e univoco dentro uploads/ */
+/* safe, unique file name inside uploads/ */
 function safe_upload_name(string $orig): string {
     $ext = strtolower(pathinfo($orig, PATHINFO_EXTENSION));
     if (!in_array($ext, ALLOWED_EXT, true)) $ext = 'bin';
@@ -52,7 +52,7 @@ function safe_upload_name(string $orig): string {
     return $base . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
 }
 
-/* verifica che un path uploads sia interno alla cartella (anti traversal) */
+/* check that an uploads path stays inside the folder (anti traversal) */
 function resolve_upload(string $rel): ?string {
     $rel = str_replace('\\', '/', $rel);
     $rel = ltrim(preg_replace('#^.*uploads/#', '', $rel), '/');

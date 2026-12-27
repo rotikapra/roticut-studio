@@ -1,33 +1,33 @@
 /* =====================================================================
-   effects.js — compositor WebGL avanzato
-   Set completo di effetti (Movimento, Colore, Stile) + transizioni reali.
+   effects.js — advanced WebGL compositor
+   Full set of effects (Motion, Color, Style) + real transitions.
    ===================================================================== */
 
-/* ---- registro parametri effetto (usato da inspector + keyframe) ---- */
+/* ---- effect parameter registry (used by inspector + keyframes) ---- */
 export const FX_PARAMS = [
-  // Movimento
-  { key: 'posX',       label: 'Posizione X', min: -1,   max: 1,   step: 0.005, def: 0,  group: 'Movimento' },
-  { key: 'posY',       label: 'Posizione Y', min: -1,   max: 1,   step: 0.005, def: 0,  group: 'Movimento' },
-  { key: 'scale',      label: 'Scala',       min: 0.1,  max: 3,   step: 0.01,  def: 1,  group: 'Movimento' },
-  { key: 'rotation',   label: 'Rotazione',   min: -180, max: 180, step: 1,     def: 0,  group: 'Movimento' },
-  { key: 'opacity',    label: 'Opacità',     min: 0,    max: 1,   step: 0.01,  def: 1,  group: 'Movimento' },
-  // Colore
-  { key: 'brightness', label: 'Luminosità',  min: -1, max: 1, step: 0.01, def: 0, group: 'Colore' },
-  { key: 'contrast',   label: 'Contrasto',   min: -1, max: 1, step: 0.01, def: 0, group: 'Colore' },
-  { key: 'saturation', label: 'Saturazione', min: -1, max: 1, step: 0.01, def: 0, group: 'Colore' },
-  { key: 'exposure',   label: 'Esposizione', min: -1, max: 1, step: 0.01, def: 0, group: 'Colore' },
-  { key: 'hue',        label: 'Tonalità',    min: -180, max: 180, step: 1, def: 0, group: 'Colore' },
-  { key: 'temperature',label: 'Temperatura', min: -1, max: 1, step: 0.01, def: 0, group: 'Colore' },
-  { key: 'tint',       label: 'Tinta',       min: -1, max: 1, step: 0.01, def: 0, group: 'Colore' },
-  // Stile
-  { key: 'blur',       label: 'Sfocatura',   min: 0, max: 1, step: 0.01, def: 0, group: 'Stile' },
-  { key: 'sharpen',    label: 'Nitidezza',   min: 0, max: 1, step: 0.01, def: 0, group: 'Stile' },
-  { key: 'vignette',   label: 'Vignettatura',min: 0, max: 1, step: 0.01, def: 0, group: 'Stile' },
-  { key: 'grayscale',  label: 'Bianco e nero', min: 0, max: 1, step: 0.01, def: 0, group: 'Stile' },
-  { key: 'sepia',      label: 'Seppia',      min: 0, max: 1, step: 0.01, def: 0, group: 'Stile' },
+  // Motion
+  { key: 'posX',       label: 'Position X', min: -1,   max: 1,   step: 0.005, def: 0,  group: 'Motion' },
+  { key: 'posY',       label: 'Position Y', min: -1,   max: 1,   step: 0.005, def: 0,  group: 'Motion' },
+  { key: 'scale',      label: 'Scale',       min: 0.1,  max: 3,   step: 0.01,  def: 1,  group: 'Motion' },
+  { key: 'rotation',   label: 'Rotation',   min: -180, max: 180, step: 1,     def: 0,  group: 'Motion' },
+  { key: 'opacity',    label: 'Opacity',     min: 0,    max: 1,   step: 0.01,  def: 1,  group: 'Motion' },
+  // Color
+  { key: 'brightness', label: 'Brightness', min: -1, max: 1, step: 0.01, def: 0, group: 'Color' },
+  { key: 'contrast',   label: 'Contrast',   min: -1, max: 1, step: 0.01, def: 0, group: 'Color' },
+  { key: 'saturation', label: 'Saturation', min: -1, max: 1, step: 0.01, def: 0, group: 'Color' },
+  { key: 'exposure',   label: 'Exposure', min: -1, max: 1, step: 0.01, def: 0, group: 'Color' },
+  { key: 'hue',        label: 'Hue',         min: -180, max: 180, step: 1, def: 0, group: 'Color' },
+  { key: 'temperature',label: 'Temperature', min: -1, max: 1, step: 0.01, def: 0, group: 'Color' },
+  { key: 'tint',       label: 'Tint',        min: -1, max: 1, step: 0.01, def: 0, group: 'Color' },
+  // Style
+  { key: 'blur',       label: 'Blur',       min: 0, max: 1, step: 0.01, def: 0, group: 'Style' },
+  { key: 'sharpen',    label: 'Sharpen',    min: 0, max: 1, step: 0.01, def: 0, group: 'Style' },
+  { key: 'vignette',   label: 'Vignette',  min: 0, max: 1, step: 0.01, def: 0, group: 'Style' },
+  { key: 'grayscale',  label: 'Black & white', min: 0, max: 1, step: 0.01, def: 0, group: 'Style' },
+  { key: 'sepia',      label: 'Sepia',       min: 0, max: 1, step: 0.01, def: 0, group: 'Style' },
 ];
 
-export const FX_GROUPS = ['Movimento', 'Colore', 'Stile'];
+export const FX_GROUPS = ['Motion', 'Color', 'Style'];
 
 export function defaultFx() {
   const fx = {};
@@ -36,16 +36,16 @@ export function defaultFx() {
   return fx;
 }
 
-/* ---- transizioni: chiave UI -> nome xfade ffmpeg ---- */
+/* ---- transitions: UI key -> ffmpeg xfade name ---- */
 export const TRANSITIONS = [
-  { key: 'dissolve',  label: 'Dissolvenza incrociata', ff: 'fade' },
-  { key: 'dipblack',  label: 'Dissolvenza al nero',    ff: 'fadeblack' },
-  { key: 'dipwhite',  label: 'Dissolvenza al bianco',  ff: 'fadewhite' },
-  { key: 'wipeleft',  label: 'Tendina →',              ff: 'wipeleft' },
-  { key: 'wiperight', label: 'Tendina ←',              ff: 'wiperight' },
-  { key: 'slideleft', label: 'Scorrimento →',          ff: 'slideleft' },
-  { key: 'slideright',label: 'Scorrimento ←',          ff: 'slideright' },
-  { key: 'push',      label: 'Spinta',                 ff: 'slideleft' },
+  { key: 'dissolve',  label: 'Cross dissolve', ff: 'fade' },
+  { key: 'dipblack',  label: 'Dip to black',        ff: 'fadeblack' },
+  { key: 'dipwhite',  label: 'Dip to white',        ff: 'fadewhite' },
+  { key: 'wipeleft',  label: 'Wipe →',                ff: 'wipeleft' },
+  { key: 'wiperight', label: 'Wipe ←',                ff: 'wiperight' },
+  { key: 'slideleft', label: 'Slide →',               ff: 'slideleft' },
+  { key: 'slideright',label: 'Slide ←',               ff: 'slideright' },
+  { key: 'push',      label: 'Push',                  ff: 'slideleft' },
 ];
 
 /* ============================ shader ============================ */
@@ -57,12 +57,12 @@ uniform vec2  uTrans;
 uniform float uRot;
 uniform vec2  uFlip;
 uniform float uAspect;
-uniform vec2  uSlide;   // offset per slide/push
+uniform vec2  uSlide;   // offset for slide/push
 varying vec2 vUV;
 void main() {
   vUV = aUV;
   vec2 p = aPos * uFlip * uScale;
-  p.x *= uAspect;                     // correzione aspect per rotazione
+  p.x *= uAspect;                     // aspect correction for rotation
   float c = cos(uRot), s = sin(uRot);
   p = vec2(p.x * c - p.y * s, p.x * s + p.y * c);
   p.x /= uAspect;
@@ -79,10 +79,10 @@ uniform float uSolid; uniform vec3 uColor;
 uniform float uBright, uContrast, uSat, uExposure, uHue, uTemp, uTint;
 uniform float uVignette, uGray, uSepia, uBlur, uSharpen, uOpacity;
 uniform float uWipe; uniform vec2 uWipeDir;
-uniform sampler2D uLUT; uniform float uUseLUT;   // curve RGB (color grading)
-uniform vec3 uLift, uGamma, uGain; uniform float uUseLGG; // bilanciamento Lift/Gamma/Gain
-uniform float uMaskType; uniform vec2 uMaskCenter, uMaskSize; uniform float uMaskFeather, uMaskInvert; // maschera
-// qualificazione secondaria HSL: chiave su tonalità + correzione
+uniform sampler2D uLUT; uniform float uUseLUT;   // RGB curves (color grading)
+uniform vec3 uLift, uGamma, uGain; uniform float uUseLGG; // Lift/Gamma/Gain balance
+uniform float uMaskType; uniform vec2 uMaskCenter, uMaskSize; uniform float uMaskFeather, uMaskInvert; // mask
+// secondary HSL qualifier: key on hue + correction
 uniform float uSecOn, uSecHue, uSecHueW, uSecSoft, uSecSatMin, uSecdHue, uSecdSat, uSecdLum;
 
 vec3 rgb2hsv(vec3 c) {
@@ -135,34 +135,34 @@ void main() {
     c.rgb += (c.rgb * 4.0 - n.rgb) * uSharpen * 0.6;
   }
 
-  // esposizione + luminosità
+  // exposure + brightness
   c.rgb *= pow(2.0, uExposure);
   c.rgb += uBright;
-  // contrasto
+  // contrast
   c.rgb = (c.rgb - 0.5) * (1.0 + uContrast) + 0.5;
-  // tonalità
+  // hue
   if (abs(uHue) > 0.001) c.rgb = hueRotate(c.rgb, uHue);
-  // saturazione
+  // saturation
   float l = dot(c.rgb, vec3(0.299, 0.587, 0.114));
   c.rgb = mix(vec3(l), c.rgb, 1.0 + uSat);
-  // temperatura / tinta
+  // temperature / tint
   c.r += uTemp * 0.15; c.b -= uTemp * 0.15; c.g += uTint * 0.15;
-  // bilanciamento colore Lift / Gamma / Gain (ombre/mezzitoni/luci)
+  // Lift / Gamma / Gain color balance (shadows/midtones/highlights)
   if (uUseLGG > 0.5) {
     c.rgb = c.rgb * uGain + uLift;
     c.rgb = pow(max(c.rgb, 0.0), 1.0 / uGamma);
   }
-  // curve RGB (color grading) — LUT 256x1
+  // RGB curves (color grading) — LUT 256x1
   c.rgb = clamp(c.rgb, 0.0, 1.0);
   if (uUseLUT > 0.5) {
     c.r = texture2D(uLUT, vec2(c.r, 0.5)).r;
     c.g = texture2D(uLUT, vec2(c.g, 0.5)).g;
     c.b = texture2D(uLUT, vec2(c.b, 0.5)).b;
   }
-  // qualificazione secondaria HSL: corregge solo i pixel nella banda di tonalità
+  // secondary HSL qualifier: corrects only pixels within the hue band
   if (uSecOn > 0.5) {
     vec3 hsv = rgb2hsv(c.rgb);
-    float hd = abs(hsv.x - uSecHue); hd = min(hd, 1.0 - hd);   // distanza circolare 0..0.5
+    float hd = abs(hsv.x - uSecHue); hd = min(hd, 1.0 - hd);   // circular distance 0..0.5
     float hmask = 1.0 - smoothstep(uSecHueW, uSecHueW + uSecSoft + 1e-4, hd);
     float smask = smoothstep(uSecSatMin, uSecSatMin + 0.06, hsv.y);
     float mq = hmask * smask;
@@ -172,28 +172,28 @@ void main() {
     h2.z = clamp(h2.z + uSecdLum, 0.0, 1.0);
     c.rgb = mix(c.rgb, hsv2rgb(h2), mq);
   }
-  // bianco e nero
+  // black & white
   float g = dot(c.rgb, vec3(0.299, 0.587, 0.114));
   c.rgb = mix(c.rgb, vec3(g), uGray);
-  // seppia
+  // sepia
   vec3 sep = vec3(dot(c.rgb, vec3(0.393,0.769,0.189)), dot(c.rgb, vec3(0.349,0.686,0.168)), dot(c.rgb, vec3(0.272,0.534,0.131)));
   c.rgb = mix(c.rgb, sep, uSepia);
-  // vignettatura
+  // vignette
   if (uVignette > 0.0) {
     float d = distance(vUV, vec2(0.5));
     c.rgb *= 1.0 - smoothstep(0.4, 0.75, d) * uVignette;
   }
   c.rgb = clamp(c.rgb, 0.0, 1.0);
   c.a *= uOpacity;
-  // maschera (ellisse/rettangolo con feather, opz. invertita) in spazio UV della clip
+  // mask (ellipse/rectangle with feather, optionally inverted) in the clip UV space
   if (uMaskType > 0.5) {
     float cov;
-    if (uMaskType < 1.5) {                 // ellisse
+    if (uMaskType < 1.5) {                 // ellipse
       vec2 d = (vUV - uMaskCenter) / max(uMaskSize, vec2(1e-4));
       float dd = length(d);
       float fe = uMaskFeather / max(min(uMaskSize.x, uMaskSize.y), 1e-4);
       cov = 1.0 - smoothstep(1.0 - fe, 1.0 + fe, dd);
-    } else {                               // rettangolo
+    } else {                               // rectangle
       vec2 ad = abs(vUV - uMaskCenter);
       float fx = 1.0 - smoothstep(uMaskSize.x - uMaskFeather, uMaskSize.x + uMaskFeather, ad.x);
       float fy = 1.0 - smoothstep(uMaskSize.y - uMaskFeather, uMaskSize.y + uMaskFeather, ad.y);
@@ -240,7 +240,7 @@ export class GLCompositor {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
 
-    // texture LUT (256x1) per le curve, su unità 1
+    // LUT texture (256x1) for the curves, on unit 1
     this.lutTex = gl.createTexture();
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.lutTex);
@@ -261,7 +261,7 @@ export class GLCompositor {
     gl.clear(gl.COLOR_BUFFER_BIT);
   }
 
-  /* P = parametri risolti (con eventuali keyframe già valutati)
+  /* P = resolved parameters (with any keyframes already evaluated)
      opts = { alpha, wipe:{dir:[x,y],edge}, slide:[x,y] } */
   draw(source, P = {}, opts = {}) {
     const gl = this.gl; if (!gl || !source) return;
@@ -271,7 +271,7 @@ export class GLCompositor {
     catch (_) { return; }
 
     gl.uniform1i(this.u.uTex, 0);
-    // curve RGB (LUT) per questa clip
+    // RGB curves (LUT) for this clip
     if (opts.lut) {
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, this.lutTex);
@@ -282,7 +282,7 @@ export class GLCompositor {
     } else {
       gl.uniform1f(this.u.uUseLUT, 0);
     }
-    // bilanciamento Lift/Gamma/Gain
+    // Lift/Gamma/Gain balance
     if (opts.lgg) {
       gl.uniform3f(this.u.uLift, opts.lgg.lift[0], opts.lgg.lift[1], opts.lgg.lift[2]);
       gl.uniform3f(this.u.uGamma, opts.lgg.gamma[0], opts.lgg.gamma[1], opts.lgg.gamma[2]);
@@ -315,7 +315,7 @@ export class GLCompositor {
     gl.uniform1f(this.u.uOpacity, (P.opacity ?? 1) * (opts.alpha ?? 1));
     if (opts.wipe) { gl.uniform1f(this.u.uWipe, opts.wipe.edge); gl.uniform2f(this.u.uWipeDir, opts.wipe.dir[0], opts.wipe.dir[1]); }
     else { gl.uniform1f(this.u.uWipe, -1); gl.uniform2f(this.u.uWipeDir, 1, 0); }
-    // maschera
+    // mask
     const mk = opts.mask;
     if (mk && mk.type && mk.type !== 'none') {
       gl.uniform1f(this.u.uMaskType, mk.type === 'rect' ? 2 : 1);
@@ -326,7 +326,7 @@ export class GLCompositor {
     } else {
       gl.uniform1f(this.u.uMaskType, 0);
     }
-    // qualificazione secondaria HSL
+    // secondary HSL qualifier
     const sc = opts.sec;
     if (sc) {
       gl.uniform1f(this.u.uSecOn, 1);
@@ -344,7 +344,7 @@ export class GLCompositor {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
-  /* riempi con colore pieno (per le dissolvenze al nero/bianco) */
+  /* fill with a solid color (for dips to black/white) */
   fill(r, g, b, a) {
     const gl = this.gl; if (!gl) return;
     gl.bindTexture(gl.TEXTURE_2D, this.tex);
@@ -376,7 +376,7 @@ export class GLCompositor {
 /* ===================== Curve RGB (color grading) ===================== */
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
-/* interpolazione monotona cubica (Fritsch–Carlson): curva morbida senza overshoot */
+/* monotone cubic interpolation (Fritsch–Carlson): smooth curve without overshoot */
 export function makeCurveSampler(pts) {
   const p = (pts && pts.length ? pts : [{ x: 0, y: 0 }, { x: 1, y: 1 }]).slice().sort((a, b) => a.x - b.x);
   const n = p.length;
@@ -407,7 +407,7 @@ export function isIdentityCurves(c) {
   return idc(c.rgb) && idc(c.r) && idc(c.g) && idc(c.b);
 }
 
-/* costruisce una LUT 256x1 RGBA: per ogni livello applica master (rgb) poi il canale */
+/* builds a 256x1 RGBA LUT: for each level applies the master (rgb) then the channel */
 export function buildCurveLUT(curves) {
   if (!curves || isIdentityCurves(curves)) return null;
   const fM = makeCurveSampler(curves.rgb);
@@ -423,7 +423,7 @@ export function buildCurveLUT(curves) {
   return lut;
 }
 
-/* ============ Bilanciamento colore Lift / Gamma / Gain ============ */
+/* ============ Lift / Gamma / Gain color balance ============ */
 function hexRGB(h) {
   h = String(h || '#808080').replace('#', '');
   return [parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255];
@@ -433,7 +433,7 @@ export function isNeutralColor(col) {
   const n = (c) => !c || ((c.color || '#808080').toLowerCase() === '#808080' && !c.lum);
   return n(col.shadows) && n(col.mids) && n(col.highlights);
 }
-/* ============ Qualificazione secondaria HSL ============ */
+/* ============ Secondary HSL qualifier ============ */
 function rgb2hue(h) {
   const [r, g, b] = hexRGB(h);
   const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
@@ -445,7 +445,7 @@ function rgb2hue(h) {
   H /= 6; if (H < 0) H += 1;
   return H;
 }
-/* sec = {on, color, range, soft, satMin, dHue(°), dSat, dLum}; null se spento */
+/* sec = {on, color, range, soft, satMin, dHue(°), dSat, dLum}; null if off */
 export function computeSecondary(sec) {
   if (!sec || !sec.on) return null;
   return {

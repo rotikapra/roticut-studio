@@ -8,15 +8,15 @@ if (isset($_GET['probe'])) {
     json_out(['server' => (bool)$bin, 'ffmpeg' => $bin ? trim(explode("\n", (string)shell_exec(escapeshellarg($bin) . ' -version'))[0]) : null]);
 }
 
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') json_out(['ok' => false, 'error' => 'POST richiesto'], 405);
-if (!can_exec()) json_out(['ok' => false, 'error' => 'exec disabilitato'], 501);
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') json_out(['ok' => false, 'error' => 'POST required'], 405);
+if (!can_exec()) json_out(['ok' => false, 'error' => 'exec disabled'], 501);
 $bin = ffmpeg_bin();
-if (!$bin) json_out(['ok' => false, 'error' => 'ffmpeg non trovato'], 501);
+if (!$bin) json_out(['ok' => false, 'error' => 'ffmpeg not found'], 501);
 
 $body = read_json_body();
 $project = $body['project'] ?? null;
 $opts    = $body['opts'] ?? [];
-if (!$project || empty($project['tracks'])) json_out(['ok' => false, 'error' => 'progetto non valido'], 400);
+if (!$project || empty($project['tracks'])) json_out(['ok' => false, 'error' => 'invalid project'], 400);
 
 [$W, $H] = array_map('intval', explode('x', ($opts['res'] ?? '1280x720') . 'x0'));
 $W = $W ?: 1280; $H = $H ?: 720;
@@ -24,9 +24,9 @@ $fps = max(1, (int)($project['fps'] ?? 30));
 $fmt = ($opts['fmt'] ?? 'mp4') === 'webm' ? 'webm' : 'mp4';
 $n = fn($v) => rtrim(rtrim(sprintf('%.5f', (float)$v), '0'), '.') ?: '0';
 
-/* velocità clip: durata timeline = (out-in)/speed */
+/* clip speed: timeline duration = (out-in)/speed */
 $cdur = fn($c) => ((float)$c['out'] - (float)$c['in']) / max(0.05, (float)($c['speed'] ?? 1));
-/* catena atempo (ogni istanza copre 0.5..2.0) per cambiare velocità audio mantenendo la qualità */
+/* atempo chain (each instance covers 0.5..2.0) to change audio speed while keeping quality */
 $atempo = function ($sp) use ($n) {
     $parts = []; $r = max(0.05, (float)$sp);
     while ($r > 2.0 + 1e-9) { $parts[] = 'atempo=2.0'; $r /= 2.0; }
@@ -35,7 +35,7 @@ $atempo = function ($sp) use ($n) {
     return implode(',', $parts);
 };
 
-/* font per i titoli */
+/* font for titles */
 $fontFile = null;
 foreach (['/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', '/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf', '/Library/Fonts/Arial.ttf'] as $ff)
     if (is_file($ff)) { $fontFile = $ff; break; }
@@ -43,12 +43,12 @@ foreach (['/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', '/usr/share/fonts/t
 $mediaById = [];
 foreach ($project['media'] as $m) $mediaById[$m['id']] = $m;
 
-/* durata */
+/* duration */
 $D = 0.0;
 foreach ($project['tracks'] as $t)
     foreach ($t['clips'] as $c)
         $D = max($D, (float)$c['start'] + $cdur($c));
-if ($D <= 0) json_out(['ok' => false, 'error' => 'timeline vuota'], 400);
+if ($D <= 0) json_out(['ok' => false, 'error' => 'empty timeline'], 400);
 
 function media_path(array $m): ?string {
     if (!empty($m['serverSrc'])) return resolve_upload($m['serverSrc']);
@@ -56,13 +56,13 @@ function media_path(array $m): ?string {
     return null;
 }
 
-/* transType -> nome xfade ffmpeg */
+/* transType -> ffmpeg xfade name */
 $XF = ['dissolve'=>'fade','dipblack'=>'fadeblack','dipwhite'=>'fadewhite','wipeleft'=>'wipeleft',
        'wiperight'=>'wiperight','slideleft'=>'slideleft','slideright'=>'slideright','push'=>'slideleft'];
 
-/* ----- inputs ffmpeg (uno per clip con file) ----- */
-$inputs = [];          // array di array di args
-$clipInput = [];       // clipId => indice input
+/* ----- ffmpeg inputs (one per clip with a file) ----- */
+$inputs = [];          // array of arg arrays
+$clipInput = [];       // clipId => input index
 $transparentTitles = false;
 
 function add_input(array &$inputs, array $args): int { $inputs[] = $args; return count($inputs) - 1; }
@@ -71,10 +71,10 @@ foreach ($project['tracks'] as $t) {
     foreach ($t['clips'] as $c) {
         $m = $mediaById[$c['mediaId']] ?? null;
         if (!$m) continue;
-        if (($m['kind'] ?? '') === 'title') continue; // generato via filtro, niente input
-        if (($m['kind'] ?? '') === 'sequence') continue; // sequenze annidate: solo export browser
+        if (($m['kind'] ?? '') === 'title') continue; // generated via filter, no input
+        if (($m['kind'] ?? '') === 'sequence') continue; // nested sequences: browser export only
         $path = media_path($m);
-        if (!$path) json_out(['ok' => false, 'error' => 'media non sul server: ' . ($m['name'] ?? '')], 422);
+        if (!$path) json_out(['ok' => false, 'error' => 'media not on the server: ' . ($m['name'] ?? '')], 422);
         $dur = $cdur($c);
         if (($m['kind'] ?? '') === 'image')
             $clipInput[$c['id']] = add_input($inputs, ['-loop','1','-t',$n($dur),'-i',$path]);
@@ -83,14 +83,14 @@ foreach ($project['tracks'] as $t) {
     }
 }
 
-/* ----- catena effetti per una clip ----- */
+/* ----- effect chain for a clip ----- */
 $efx = function(array $c) use ($n, $W, $H): array {
     $fx = $c['fx'] ?? [];
     $g = fn($k, $d = 0) => (float)($fx[$k] ?? $d);
-    // un parametro keyframato? (almeno un keyframe nell'array)
+    // is a parameter keyframed? (at least one keyframe in the array)
     $hasKf = fn($k) => is_array($c['kf'][$k] ?? null) && count($c['kf'][$k]) > 0;
-    /* espressione ffmpeg tempo-variante (virgole escapate per il filtergraph);
-       se non ci sono keyframe restituisce il valore statico. $map trasforma il valore. */
+    /* time-varying ffmpeg expression (commas escaped for the filtergraph);
+       if there are no keyframes it returns the static value. $map transforms the value. */
     $kf = function($key, $map = null) use ($c, $g, $n, $hasKf) {
         $map = $map ?? fn($v) => $v;
         if (!$hasKf($key)) return $n($map($g($key)));
@@ -108,7 +108,7 @@ $efx = function(array $c) use ($n, $W, $H): array {
                 default:      return $frac;
             }
         };
-        $expr = $n($map((float)$a[$cnt - 1]['v']));        // dopo l'ultimo keyframe
+        $expr = $n($map((float)$a[$cnt - 1]['v']));        // after the last keyframe
         for ($i = $cnt - 2; $i >= 0; $i--) {
             $t0 = $n((float)$a[$i]['t']);   $t1 = $n((float)$a[$i + 1]['t']);
             $v0 = $n($map((float)$a[$i]['v'])); $v1 = $n($map((float)$a[$i + 1]['v']));
@@ -149,10 +149,10 @@ $efx = function(array $c) use ($n, $W, $H): array {
     return $f;
 };
 
-/* drawtext per un titolo */
+/* drawtext for a title */
 $titleFilter = function(array $m) use ($fontFile, $W, $H): string {
     $ti = $m['title'] ?? [];
-    // le virgolette singole proteggono ':' e ',' nel filtergraph; basta gestire backslash, apostrofo e newline
+    // single quotes protect ':' and ',' in the filtergraph; only backslash, apostrophe and newline need handling
     $text = str_replace('\\', '\\\\', (string)($ti['text'] ?? ''));
     $text = str_replace("'", "\u{2019}", $text);
     $text = str_replace("\n", '\n', $text);
@@ -169,7 +169,7 @@ $titleFilter = function(array $m) use ($fontFile, $W, $H): string {
 $fc = [];
 $lblSeq = 0;
 
-/* costruisce lo stream video di una clip (length = clipLen). $alpha=true per overlay */
+/* builds a clip's video stream (length = clipLen). $alpha=true for overlays */
 $buildClip = function(array $c, array $m, bool $alpha) use (&$fc, $clipInput, $efx, $titleFilter, $W, $H, $fps, $n, $cdur, &$lblSeq): string {
     $dur = $cdur($c);
     $IN = (float)$c['in']; $OUT = (float)$c['out'];
@@ -188,9 +188,9 @@ $buildClip = function(array $c, array $m, bool $alpha) use (&$fc, $clipInput, $e
         $chain[] = "scale={$W}:{$H}:force_original_aspect_ratio=decrease";
         $chain[] = "pad={$W}:{$H}:(ow-iw)/2:(oh-ih)/2:black";
     }
-    // imposta l'alpha PRIMA degli effetti, così la trasparenza viene preservata
+    // set the alpha BEFORE the effects, so transparency is preserved
     if ($alpha) $chain[] = "format=yuva420p";
-    // maschera (solo tracce con alpha = overlay): ritaglia l'alpha con geq
+    // mask (only alpha tracks = overlays): crops the alpha with geq
     if ($alpha && !empty($c['mask']) && (($c['mask']['type'] ?? 'none') !== 'none')) {
         $mk = $c['mask']; $mt = $mk['type'];
         $cx = $n((float)($mk['cx'] ?? 0.5)); $cy = $n((float)($mk['cy'] ?? 0.5));
@@ -222,7 +222,7 @@ $buildClip = function(array $c, array $m, bool $alpha) use (&$fc, $clipInput, $e
     return $lbl;
 };
 
-/* ----- traccia principale (bottom video con clip): xfade + concat + gap neri ----- */
+/* ----- main track (bottom video with clips): xfade + concat + black gaps ----- */
 $videoTracks = array_values(array_filter($project['tracks'], fn($t) => $t['type'] === 'video'));
 $mainTrack = null;
 for ($i = count($videoTracks) - 1; $i >= 0; $i--) if (!empty($videoTracks[$i]['clips']) && empty($videoTracks[$i]['mute'])) { $mainTrack = $videoTracks[$i]; break; }
@@ -233,7 +233,7 @@ if ($mainTrack) {
     usort($clips, fn($a, $b) => $a['start'] <=> $b['start']);
     foreach ($clips as $c) {
         $m = $mediaById[$c['mediaId']] ?? null; if (!$m) continue;
-        if (($m['kind'] ?? '') === 'sequence') continue;   // nesting: solo export browser
+        if (($m['kind'] ?? '') === 'sequence') continue;   // nesting: browser export only
         $segDur = $cdur($c);
         $seg = $buildClip($c, $m, false);
         if ($base === null) {
@@ -272,9 +272,9 @@ if ($base === null) {
     $base = 'mt0';
 }
 
-/* ----- tracce video superiori: overlay posizionato ----- */
+/* ----- upper video tracks: positioned overlay ----- */
 $upper = [];
-foreach (array_reverse($videoTracks) as $t)         // dal basso verso l'alto
+foreach (array_reverse($videoTracks) as $t)         // bottom to top
     if ($t !== $mainTrack && !empty($t['clips']) && empty($t['mute'])) $upper[] = $t;
 
 foreach ($upper as $t) {
@@ -282,11 +282,11 @@ foreach ($upper as $t) {
     usort($clips, fn($a, $b) => $a['start'] <=> $b['start']);
     foreach ($clips as $idx => $c) {
         $m = $mediaById[$c['mediaId']] ?? null; if (!$m) continue;
-        if (($m['kind'] ?? '') === 'sequence') continue;   // nesting: solo export browser
+        if (($m['kind'] ?? '') === 'sequence') continue;   // nesting: browser export only
         $S = (float)$c['start']; $segDur = $cdur($c); $E = $S + $segDur;
         $seg = $buildClip($c, $m, true);
 
-        // cross-dissolve con i vicini sovrapposti sulla stessa traccia (alpha fade)
+        // cross-dissolve with overlapping neighbours on the same track (alpha fade)
         $fades = [];
         if ($idx > 0) {
             $prev = $clips[$idx - 1];
@@ -309,7 +309,7 @@ foreach ($upper as $t) {
 }
 $vout = $base;
 
-/* ----- audio: tutte le clip con audio ----- */
+/* ----- audio: all clips with audio ----- */
 $alabels = []; $an = 0;
 foreach ($project['tracks'] as $t) {
     if (!empty($t['mute'])) continue;
@@ -331,7 +331,7 @@ if ($an === 0) { $fc[] = "anullsrc=channel_layout=stereo:sample_rate=48000[aout]
 elseif ($an === 1) { $aout = trim($alabels[0], '[]'); }
 else { $fc[] = implode('', $alabels) . "amix=inputs={$an}:normalize=0:dropout_transition=0[aout]"; $aout = 'aout'; }
 
-/* ----- comando ----- */
+/* ----- command ----- */
 if (!is_dir(REND_DIR)) @mkdir(REND_DIR, 0775, true);
 $outName = 'render_' . bin2hex(random_bytes(5)) . '.' . $fmt;
 $outPath = REND_DIR . '/' . $outName;
@@ -348,6 +348,6 @@ $cmdStr = implode(' ', array_map('escapeshellarg', $cmd)) . ' 2>&1';
 $log = (string)shell_exec($cmdStr);
 
 if (!is_file($outPath) || filesize($outPath) < 1024)
-    json_out(['ok' => false, 'error' => 'render fallito', 'log' => substr($log, -2500)], 500);
+    json_out(['ok' => false, 'error' => 'render failed', 'log' => substr($log, -2500)], 500);
 
 json_out(['ok' => true, 'url' => 'renders/' . $outName, 'log' => substr($log, -400)]);

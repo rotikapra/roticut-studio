@@ -2,7 +2,7 @@
 require_once __DIR__ . '/_lib.php';
 
 $id = $_GET['id'] ?? '';
-if ($id === '') json_out(['ok' => false, 'error' => 'id mancante'], 400);
+if ($id === '') json_out(['ok' => false, 'error' => 'missing id'], 400);
 
 try {
     $stmt = db()->prepare('SELECT json FROM projects WHERE id = :id');
@@ -11,6 +11,6 @@ try {
 } catch (Throwable $e) {
     json_out(['ok' => false, 'error' => 'DB: ' . $e->getMessage()], 500);
 }
-if (!$row) json_out(['ok' => false, 'error' => 'progetto non trovato'], 404);
+if (!$row) json_out(['ok' => false, 'error' => 'project not found'], 404);
 
 json_out(['ok' => true, 'project' => json_decode($row['json'], true)]);

@@ -1,14 +1,14 @@
 <?php
 require_once __DIR__ . '/_lib.php';
 
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') json_out(['ok' => false, 'error' => 'POST richiesto'], 405);
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') json_out(['ok' => false, 'error' => 'POST required'], 405);
 
 $p = read_json_body();
-if (!$p || !isset($p['tracks'])) json_out(['ok' => false, 'error' => 'progetto non valido'], 400);
+if (!$p || !isset($p['tracks'])) json_out(['ok' => false, 'error' => 'invalid project'], 400);
 
 $id = isset($p['id']) && is_string($p['id']) && $p['id'] !== '' ? $p['id'] : ('prj_' . bin2hex(random_bytes(6)));
 $p['id'] = $id;
-$name = isset($p['name']) ? substr((string)$p['name'], 0, 120) : 'Progetto';
+$name = isset($p['name']) ? substr((string)$p['name'], 0, 120) : 'Project';
 
 try {
     $stmt = db()->prepare('INSERT INTO projects (id,name,json,updated) VALUES (:id,:n,:j,:u)

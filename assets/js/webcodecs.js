@@ -1,9 +1,8 @@
 /* =====================================================================
-   webcodecs.js — precisione fotogramma e proxy.
-   • seek frame-accurate via requestVideoFrameCallback (+ WebCodecs VideoFrame
-     quando disponibile) così il fotogramma mostrato corrisponde esattamente al
-     timecode;
-   • generazione di un proxy a bassa risoluzione per un editing più fluido.
+   webcodecs.js — frame accuracy and proxies.
+   • frame-accurate seek via requestVideoFrameCallback (+ WebCodecs VideoFrame
+     when available) so the frame shown matches the timecode exactly;
+   • generation of a low-resolution proxy for smoother editing.
    ===================================================================== */
 
 export function hasWebCodecs() {
@@ -13,16 +12,16 @@ export function hasRVFC() {
   return typeof HTMLVideoElement !== 'undefined' && 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
 }
 
-/* etichetta capacità per il badge */
+/* capability label for the badge */
 export function precisionLabel() {
   if (hasRVFC() && hasWebCodecs()) return 'frame-accurate (WebCodecs)';
   if (hasRVFC()) return 'frame-accurate (rVFC)';
-  return 'seek standard';
+  return 'standard seek';
 }
 
-/* Imposta il tempo e risolve quando il fotogramma è effettivamente presentato.
-   Usa requestVideoFrameCallback se disponibile (preciso al fotogramma),
-   altrimenti l'evento 'seeked'. Timeout di sicurezza per non bloccarsi. */
+/* Sets the time and resolves when the frame is actually presented.
+   Uses requestVideoFrameCallback when available (frame-accurate),
+   otherwise the 'seeked' event. Safety timeout to avoid hanging. */
 export function seekExact(video, t, timeoutMs = 220) {
   return new Promise((resolve) => {
     if (!video || video.tagName !== 'VIDEO') return resolve(false);
@@ -40,16 +39,16 @@ export function seekExact(video, t, timeoutMs = 220) {
   });
 }
 
-/* Cattura il fotogramma corrente come VideoFrame WebCodecs (se supportato);
-   il chiamante DEVE chiamare frame.close(). Ritorna null se non disponibile. */
+/* Captures the current frame as a WebCodecs VideoFrame (if supported);
+   the caller MUST call frame.close(). Returns null if unavailable. */
 export function grabFrame(video) {
   if (!hasWebCodecs() || !video) return null;
   try { return new window.VideoFrame(video); } catch (_) { return null; }
 }
 
-/* Genera un proxy a `targetW` px di larghezza ricodificando in WebM mentre la
-   sorgente scorre una volta (real-time). Ritorna un Blob, o null in caso d'errore.
-   onProgress(0..1) per la UI. */
+/* Generates a proxy `targetW` px wide by re-encoding to WebM while the
+   source plays through once (real time). Returns a Blob, or null on error.
+   onProgress(0..1) for the UI. */
 export function makeProxy(srcVideo, { targetW = 640, fps = 25, onProgress } = {}) {
   return new Promise((resolve) => {
     try {

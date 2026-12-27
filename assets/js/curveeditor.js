@@ -1,8 +1,8 @@
 /* =====================================================================
-   curveeditor.js — editor interattivo delle curve RGB (color grading).
-   Disegna griglia + curva del canale attivo; i punti si trascinano,
-   clic per aggiungere, doppio clic per rimuovere (estremi non rimovibili).
-   Le modifiche aggiornano clip.curves; l'anteprima si ridisegna da sola (rAF).
+   curveeditor.js — interactive RGB curve editor (color grading).
+   Draws the grid + the active channel curve; points can be dragged,
+   click to add, double-click to remove (end points cannot be removed).
+   Changes update clip.curves; the preview redraws itself (rAF).
    ===================================================================== */
 import { store, defaultCurves } from './state.js';
 import { makeCurveSampler } from './effects.js';
@@ -13,7 +13,7 @@ const CH = [
   { key: 'g',   label: 'G',   stroke: '#43d17a' },
   { key: 'b',   label: 'B',   stroke: '#5a9bf0' },
 ];
-let activeCh = 'rgb';   // persiste tra i re-render dell'inspector
+let activeCh = 'rgb';   // persists across inspector re-renders
 
 const W = 232, H = 150, PAD = 12;
 const toPx = (x, y) => [PAD + x * (W - 2 * PAD), H - PAD - y * (H - 2 * PAD)];
@@ -27,9 +27,9 @@ export function mountCurveEditor(container, clip) {
   container.innerHTML = `
     <div class="curve-tabs">${tabs}</div>
     <canvas class="curve-canvas" width="${W}" height="${H}"></canvas>
-    <div class="curve-actions"><button class="curve-reset" data-act="reset">Reset canale</button>
-      <button class="curve-reset" data-act="resetAll">Reset tutto</button></div>
-    <p class="hint">Trascina i punti · clic = aggiungi · doppio clic = rimuovi.</p>`;
+    <div class="curve-actions"><button class="curve-reset" data-act="reset">Reset channel</button>
+      <button class="curve-reset" data-act="resetAll">Reset all</button></div>
+    <p class="hint">Drag the points · click = add · double-click = remove.</p>`;
 
   const canvas = container.querySelector('.curve-canvas');
   const ctx = canvas.getContext('2d');
@@ -40,7 +40,7 @@ export function mountCurveEditor(container, clip) {
 
   function draw() {
     ctx.clearRect(0, 0, W, H);
-    // sfondo + griglia
+    // background + grid
     ctx.fillStyle = '#15151a'; ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1;
     for (let i = 0; i <= 4; i++) {
@@ -48,16 +48,16 @@ export function mountCurveEditor(container, clip) {
       ctx.beginPath(); ctx.moveTo(gx, PAD); ctx.lineTo(gx, H - PAD); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(PAD, gy); ctx.lineTo(W - PAD, gy); ctx.stroke();
     }
-    // diagonale identità
+    // identity diagonal
     ctx.strokeStyle = 'rgba(255,255,255,.15)'; ctx.setLineDash([3, 3]);
     ctx.beginPath(); ctx.moveTo(...toPx(0, 0)); ctx.lineTo(...toPx(1, 1)); ctx.stroke(); ctx.setLineDash([]);
-    // curva attiva
+    // active curve
     const chDef = CH.find(c => c.key === activeCh);
     const f = makeCurveSampler(pts());
     ctx.strokeStyle = chDef.stroke; ctx.lineWidth = 2; ctx.beginPath();
     for (let i = 0; i <= 64; i++) { const x = i / 64; const [px, py] = toPx(x, clamp01(f(x))); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
     ctx.stroke();
-    // punti
+    // points
     for (const p of pts()) {
       const [px, py] = toPx(p.x, p.y);
       ctx.fillStyle = chDef.stroke; ctx.strokeStyle = '#000';
@@ -79,7 +79,7 @@ export function mountCurveEditor(container, clip) {
     const arr = pts();
     let i = hit(mx, my);
     if (i < 0) {
-      // aggiungi punto
+      // add point
       let [vx, vy] = toVal(mx, my); vx = clamp01(vx); vy = clamp01(vy);
       arr.push({ x: vx, y: vy }); arr.sort((a, b) => a.x - b.x);
       i = arr.findIndex(p => p.x === vx && p.y === vy);
@@ -93,7 +93,7 @@ export function mountCurveEditor(container, clip) {
     const arr = pts(); const [mx, my] = pos(e);
     let [vx, vy] = toVal(mx, my); vy = clamp01(vy);
     const isEnd = dragIdx === 0 || dragIdx === arr.length - 1;
-    if (isEnd) { vx = arr[dragIdx].x; }   // gli estremi non si spostano in x
+    if (isEnd) { vx = arr[dragIdx].x; }   // end points do not move in x
     else {
       const lo = arr[dragIdx - 1].x + 0.01, hi = arr[dragIdx + 1].x - 0.01;
       vx = Math.max(lo, Math.min(vx, hi));

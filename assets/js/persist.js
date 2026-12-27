@@ -1,8 +1,8 @@
 /* =====================================================================
-   persist.js — persistenza locale automatica:
-   • struttura progetto (EDL/titoli/effetti) in localStorage
-   • file media (blob) in IndexedDB, per ricostruirli dopo il refresh
-   Nessuna dipendenza da altri moduli (evita import circolari).
+   persist.js — automatic local persistence:
+   • project structure (EDL/titles/effects) in localStorage
+   • media files (blobs) in IndexedDB, to rebuild them after a refresh
+   No dependency on other modules (avoids circular imports).
    ===================================================================== */
 
 const LS_KEY = 'rc-autosave-v1';
@@ -24,7 +24,7 @@ function openDB() {
   });
 }
 
-/* ---------- blob dei media (IndexedDB) ---------- */
+/* ---------- media blobs (IndexedDB) ---------- */
 export async function putBlob(id, file) {
   try {
     const db = await openDB();
@@ -73,10 +73,10 @@ export async function clearBlobs() {
   } catch (_) { return false; }
 }
 
-/* ---------- struttura progetto (localStorage) ---------- */
+/* ---------- project structure (localStorage) ---------- */
 export function saveProjectLocal(projectJson) {
   try { localStorage.setItem(LS_KEY, JSON.stringify(projectJson)); return true; }
-  catch (_) { return false; }   // quota superata: si ignora
+  catch (_) { return false; }   // quota exceeded: ignored
 }
 
 export function loadProjectLocal() {

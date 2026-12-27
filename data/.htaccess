@@ -1,4 +1,4 @@
-# Proteggi il database e i dati del progetto da accessi web diretti
+# Protect the database and project data from direct web access
 <IfModule mod_authz_core.c>
   Require all denied
 </IfModule>

@@ -1,6 +1,6 @@
 /* =====================================================================
-   preview.js — motore di riproduzione: clock, compositing WebGL delle
-   tracce video, sincronizzazione audio, transport, playhead.
+   preview.js — playback engine: clock, WebGL compositing of the
+   video tracks, audio synchronization, transport, playhead.
    ===================================================================== */
 import { store, tc, resolvedParams, clipDur, clipSpeed, srcAt } from './state.js';
 import { runtime, titleAnimOpts, renderTitleCanvas } from './media.js';
@@ -8,7 +8,7 @@ import { audio } from './audio.js';
 import { GLCompositor, buildCurveLUT, computeLGG, computeSecondary } from './effects.js';
 import { seekExact } from './webcodecs.js';
 
-/* cache della LUT curve per clip (ricostruita solo quando cambiano le curve) */
+/* per-clip curve LUT cache (rebuilt only when the curves change) */
 const lutCache = new WeakMap();
 function lutFor(clip) {
   if (!clip || !clip.curves) return null;
@@ -20,7 +20,7 @@ function lutFor(clip) {
   return lut;
 }
 
-/* cache del bilanciamento Lift/Gamma/Gain per clip */
+/* per-clip Lift/Gamma/Gain balance cache */
 const lggCache = new WeakMap();
 function lggFor(clip) {
   if (!clip || !clip.color) return null;
@@ -32,7 +32,7 @@ function lggFor(clip) {
   return lgg;
 }
 
-/* cache della qualificazione secondaria HSL per clip */
+/* per-clip secondary HSL qualifier cache */
 const secCache = new WeakMap();
 function secFor(clip) {
   if (!clip || !clip.secondary) return null;
@@ -46,7 +46,7 @@ function secFor(clip) {
 
 export const THEAD_W = 150;
 
-/* in export forziamo gli originali (no proxy) per la massima qualità */
+/* on export we force the originals (no proxy) for maximum quality */
 let exportMode = false;
 export function setExportMode(v) { exportMode = !!v; }
 
@@ -61,10 +61,10 @@ const vuCtx = vuCanvas ? vuCanvas.getContext('2d') : null;
 
 const comp = new GLCompositor(canvas);
 
-let anchorPerf = 0;    // performance.now() al via (clock indipendente dall'audio)
-let anchorHead = 0;    // playhead al via
+let anchorPerf = 0;    // performance.now() at start (clock independent of audio)
+let anchorHead = 0;    // playhead at start
 
-/* mantiene un solo elemento per media; usa il proxy in editing se attivo */
+/* keeps a single element per media; uses the proxy while editing if enabled */
 function elementFor(mediaId) {
   const rt = runtime.get(mediaId);
   if (!rt) return null;
@@ -79,8 +79,8 @@ function bufferFor(mediaId) {
   return rt ? rt.audioBuffer : null;
 }
 
-/* ----------------- sequenze annidate (nesting) ----------------- */
-/* pool di compositori offscreen, uno per "slot" attivo nel frame corrente */
+/* ----------------- nested sequences (nesting) ----------------- */
+/* pool of offscreen compositors, one per active "slot" in the current frame */
 const nestComps = [];
 let nestRenderIdx = 0;
 function getNestComp(slot) {
@@ -95,7 +95,7 @@ function getNestComp(slot) {
   return c;
 }
 
-/* renderizza un frame della sequenza annidata in un canvas offscreen e lo restituisce */
+/* renders a frame of the nested sequence into an offscreen canvas and returns it */
 function renderNestFrame(seqMedia, nestT, depth) {
   if (depth > 5) return null;
   const nest = (store.project.nests || []).find(n => n.id === seqMedia.nestId);
@@ -113,14 +113,14 @@ function renderNestFrame(seqMedia, nestT, depth) {
   return c.canvas;
 }
 
-/* risolve l'elemento sorgente di una clip (canvas per le sequenze, altrimenti video/img) */
+/* resolves a clip's source element (canvas for sequences, otherwise video/img) */
 function resolveEl(clip, T, depth) {
   const m = store.media(clip.mediaId);
   if (m && m.kind === 'sequence') return renderNestFrame(m, srcAt(clip, T - clip.start), depth);
   return elementFor(clip.mediaId);
 }
 
-/* raccoglie tutte le clip audio della timeline, appiattendo le sequenze annidate */
+/* collects all audio clips of the timeline, flattening nested sequences */
 export function collectAudioClips() {
   const out = [];
   const add = (tracks, baseStart, baseIn, baseSpeed, depth) => {
@@ -156,13 +156,13 @@ export function play() {
   anchorPerf = performance.now();
   anchorHead = store.playhead;
 
-  // sincronizza mute tracce audio
+  // sync audio track mute state
   for (const t of store.audioTracks()) audio.setTrackMuted(t.id, t.mute);
-  // schedula audio (incluse le sequenze annidate, appiattite)
+  // schedule audio (including flattened nested sequences)
   audio.play(collectAudioClips(), bufferFor, store.playhead);
   applyDucking();
 
-  // avvia gli elementi video attivi
+  // start the active video elements
   syncVideoElements(store.playhead, true);
 
   playBtn.classList.add('on');
@@ -206,19 +206,19 @@ function audioReschedule() {
   applyDucking();
 }
 
-/* costruisce gli intervalli di "voce" e fa abbassare le tracce con ducking attivo */
+/* builds the "voice" intervals and ducks the tracks with ducking enabled */
 function applyDucking() {
   const duckIds = store.audioTracks().filter(t => t.duck && !t.mute).map(t => t.id);
   if (!duckIds.length) return;
   const intervals = [];
   for (const t of store.audioTracks()) {
-    if (t.duck || t.mute) continue;          // le tracce non-ducked sono i trigger
+    if (t.duck || t.mute) continue;          // non-ducked tracks are the triggers
     for (const c of t.clips) intervals.push([c.start, c.start + clipDur(c)]);
   }
   audio.applyDucking(duckIds, intervals, store.playhead, store.duration());
 }
 
-/* allinea gli elementi video al tempo T (per play o scrub) */
+/* aligns the video elements to time T (for play or scrub) */
 function syncVideoElements(T, startPlaying) {
   for (const track of store.project.tracks) {
     if (track.type !== 'video') continue;
@@ -256,19 +256,19 @@ function renderFrame() {
 
   composite(T);
 
-  // aggiorna UI
+  // update UI
   tcDisplay.textContent = tc(store.playhead, store.project.fps);
-  durDisplay.textContent = 'Durata ' + tc(dur, store.project.fps);
+  durDisplay.textContent = 'Duration ' + tc(dur, store.project.fps);
   updatePlayheadUI();
   drawVU();
 
   requestAnimationFrame(renderFrame);
 }
 
-/* compositing di un frame al tempo T (estratto per testabilità sincrona) */
+/* compositing of a frame at time T (extracted for synchronous testability) */
 export function composite(T) {
   comp.clear();
-  nestRenderIdx = 0;   // azzera il pool di compositori per le sequenze annidate
+  nestRenderIdx = 0;   // reset the compositor pool for nested sequences
   if (!comp.ok) return;
   for (const track of store.videoTracksBottomUp()) {
     if (track.mute) continue;
@@ -279,7 +279,7 @@ export function composite(T) {
   }
 }
 
-/* VU meter stereo a barre con segmenti */
+/* segmented stereo bar VU meter */
 function drawVU() {
   if (!vuCtx) return;
   const { l, r } = audio.getLevels();
@@ -304,7 +304,7 @@ function drawVU() {
   draw(r, barH + gap);
 }
 
-/* mantiene un elemento video allineato durante il play */
+/* keeps a video element aligned during playback */
 function alignEl(el, clip, T) {
   if (!el || el.tagName === 'IMG' || el.tagName === 'CANVAS') return;
   const target = srcAt(clip, T - clip.start);
@@ -331,7 +331,7 @@ function drawClip(clip, T, opts, cmp = comp, depth = 0) {
   const sec = secFor(clip);
   if (sec) o = { ...o, sec };
   if (clip.mask && clip.mask.type && clip.mask.type !== 'none') o = { ...o, mask: clip.mask };
-  // animazioni titolo
+  // title animations
   if (m && m.kind === 'title' && m.title) {
     const ao = titleAnimOpts(m.title, localT, clipDur(clip));
     if (ao) {
@@ -349,7 +349,7 @@ function drawClip(clip, T, opts, cmp = comp, depth = 0) {
   cmp.draw(el, P, o);
 }
 
-/* rende una transizione reale tra due clip sovrapposte */
+/* renders a real transition between two overlapping clips */
 function drawTransition(track, trans, T, cmp = comp, depth = 0) {
   const { A, B, p, type } = trans;
   const elA = resolveEl(A, T, depth), elB = resolveEl(B, T, depth);
@@ -391,7 +391,7 @@ function drawTransition(track, trans, T, cmp = comp, depth = 0) {
   }
 }
 
-/* disegno singolo frame da fermo (scrub) — seek frame-accurate sui video attivi */
+/* draws a single frame while stopped (scrub) — frame-accurate seek on the active videos */
 function scrub() {
   for (const track of store.project.tracks) {
     if (track.type !== 'video') continue;
@@ -401,7 +401,7 @@ function scrub() {
     if (!el) continue;
     if (el.tagName === 'VIDEO') {
       const target = srcAt(c, store.playhead - c.start);
-      seekExact(el, target);   // il rAF ridisegna appena il fotogramma è pronto
+      seekExact(el, target);   // the rAF redraws as soon as the frame is ready
     }
   }
 }
