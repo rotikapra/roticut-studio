@@ -39,7 +39,7 @@ render finale con **ffmpeg** (server) e **fallback nel browser** (offline).
 ## 🚀 Avvio
 > Non aprire `index.html` con doppio click (i moduli ES sono bloccati da `file://`).
 ```bash
-./avvia.sh            # avvia php -S e apre il browser
+./start.sh            # avvia php -S e apre il browser
 # oppure
 php -S 127.0.0.1:8099 # poi apri http://127.0.0.1:8099/
 ```

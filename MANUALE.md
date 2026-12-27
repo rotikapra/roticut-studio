@@ -11,7 +11,7 @@ Editor video multitraccia che gira nel browser.
 
 **In locale:**
 ```bash
-./avvia.sh          # avvia il server e apre il browser (porta 8099)
+./start.sh          # avvia il server e apre il browser (porta 8099)
 # oppure
 php -S 127.0.0.1:8099    # poi apri http://127.0.0.1:8099/
 ```

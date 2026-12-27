@@ -5,7 +5,7 @@ Editor video multitraccia che gira nel browser (HTML5 + JS moduli ES) con backen
 ## Avvio
 **Importante: va servito via http, non aperto con doppio click.** I moduli ES (`<script type="module">`) sono bloccati dai browser sotto `file://` (errore CORS "origin null"). Usa:
 ```bash
-./avvia.sh           # avvia php -S e apre il browser (porta 8099 di default)
+./start.sh           # avvia php -S e apre il browser (porta 8099 di default)
 # oppure
 php -S 127.0.0.1:8099   # poi apri http://127.0.0.1:8099/
 ```
