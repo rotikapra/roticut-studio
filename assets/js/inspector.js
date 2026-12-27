@@ -1,5 +1,5 @@
 /* =====================================================================
-   inspector.js — pannello "Controllo effetti": effetti raggruppati,
+   inspector.js — "Inspector" panel: effetti raggruppati,
    keyframe, transizioni, flip, editor titoli, audio.
    ===================================================================== */
 import { store, tc, evalParam, evalGain, EASINGS, clipDur, clipSpeed, defaultMask, defaultSecondary } from './state.js';

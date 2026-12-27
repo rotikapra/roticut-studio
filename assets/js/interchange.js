@@ -1,7 +1,7 @@
 /* =====================================================================
    interchange.js — import/export nei formati di scambio "originali"
    supportati dai principali editor: EDL (CMX 3600) e FCPXML.
-   (Il .prproj nativo è XML proprietario gzip: non garantibile, escluso.)
+   (Proprietary native project formats of other editors are not supported.)
    ===================================================================== */
 import { store, makeClip, uid, clipDur } from './state.js';
 

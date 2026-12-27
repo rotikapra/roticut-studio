@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="it" data-theme="dark">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RotiCut Studio — Web RotiCut Studio</title>
+<title>RotiCut Studio — Web Video Editor</title>
+<link rel="icon" type="image/svg+xml" href="assets/brand/logo.svg">
 <link rel="stylesheet" href="assets/css/editor.css">
 </head>
 <body>
@@ -11,43 +12,43 @@
 <!-- ===== Top bar ===== -->
 <header class="topbar">
   <div class="brand">
-    <span class="logo">Pr</span>
+    <img class="logo" src="assets/brand/logo.svg" alt="Rotikapra logo">
     <span class="brand-name">RotiCut Studio</span>
   </div>
   <nav class="menu">
-    <button data-act="new">Nuovo</button>
-    <button data-act="import">Importa media</button>
-    <button data-act="title">Titolo</button>
-    <button data-act="nest" title="Collassa la timeline in una sequenza annidata">Annida</button>
-    <button data-act="save">Salva</button>
-    <button data-act="open">Apri…</button>
-    <button data-act="projExport">Esporta progetto</button>
-    <button data-act="projImport">Importa progetto</button>
-    <button data-act="settings">Impostazioni</button>
-    <button data-act="export" class="primary">Esporta video ▾</button>
+    <button data-act="new">New</button>
+    <button data-act="import">Import media</button>
+    <button data-act="title">Title</button>
+    <button data-act="nest" title="Collapse the timeline into a nested sequence">Nest</button>
+    <button data-act="save">Save</button>
+    <button data-act="open">Open…</button>
+    <button data-act="projExport">Export project</button>
+    <button data-act="projImport">Import project</button>
+    <button data-act="settings">Settings</button>
+    <button data-act="export" class="primary">Export video ▾</button>
   </nav>
   <div class="topbar-right">
-    <span id="projName" class="proj-name" contenteditable="true" spellcheck="false">Progetto senza titolo</span>
-    <button id="themeToggle" class="icon-btn" title="Cambia tema chiaro/scuro">🌙</button>
-    <span id="engineBadge" class="badge" title="Motore di export disponibile">…</span>
+    <span id="projName" class="proj-name" contenteditable="true" spellcheck="false">Untitled project</span>
+    <button id="themeToggle" class="icon-btn" title="Switch light/dark theme">🌙</button>
+    <span id="engineBadge" class="badge" title="Available export engine">…</span>
   </div>
 </header>
 
 <input type="file" id="fileInput" accept="video/*,audio/*,image/*" multiple hidden>
-<input type="file" id="projInput" accept=".cpproj,.fcpxml,.xml,.edl,application/json,application/xml" hidden>
+<input type="file" id="projInput" accept=".rcproj,.fcpxml,.xml,.edl,application/json,application/xml" hidden>
 
 <!-- ===== Workspace ===== -->
 <main class="workspace">
 
-  <!-- Left: media bin + librerie -->
+  <!-- Left: media bin + libraries -->
   <section class="panel bin">
     <div class="panel-head lib-tabs">
       <button class="lib-tab active" data-libtab="media">Media <span id="binCount" class="muted">0</span></button>
-      <button class="lib-tab" data-libtab="fx">Effetti</button>
-      <button class="lib-tab" data-libtab="trans">Transizioni</button>
+      <button class="lib-tab" data-libtab="fx">Effects</button>
+      <button class="lib-tab" data-libtab="trans">Transitions</button>
     </div>
     <div id="binList" class="bin-list" data-pane="media">
-      <div class="empty">Trascina qui i file<br>o premi <b>Importa media</b></div>
+      <div class="empty">Drag files here<br>or press <b>Import media</b></div>
     </div>
     <div id="fxLib" class="lib-list" data-pane="fx" hidden></div>
     <div id="transLib" class="lib-list" data-pane="trans" hidden></div>
@@ -56,30 +57,30 @@
   <!-- Center: program monitor -->
   <section class="panel monitor">
     <div class="panel-head">
-      Programma
+      Preview
       <span id="tcDisplay" class="tc">00:00:00:00</span>
     </div>
     <div class="monitor-stage">
       <canvas id="preview" width="1280" height="720"></canvas>
     </div>
     <div class="transport">
-      <button data-tp="start" title="Inizio">⏮</button>
+      <button data-tp="start" title="Start">⏮</button>
       <button data-tp="back" title="-1 frame">◀</button>
-      <button data-tp="play" id="playBtn" class="play" title="Play/Pausa">▶</button>
+      <button data-tp="play" id="playBtn" class="play" title="Play/Pause">▶</button>
       <button data-tp="fwd" title="+1 frame">▶</button>
-      <button data-tp="end" title="Fine">⏭</button>
+      <button data-tp="end" title="End">⏭</button>
       <span class="sep"></span>
-      <button data-tp="split" title="Taglia clip al playhead (S)">✂ Taglia</button>
-      <button data-tp="del" title="Elimina clip selezionata (Canc)">🗑</button>
-      <span class="vu-wrap" title="Livello audio (L/R)"><canvas id="vuMeter" width="120" height="16"></canvas></span>
+      <button data-tp="split" title="Split clip at playhead (S)">✂ Split</button>
+      <button data-tp="del" title="Delete selected clip (Del)">🗑</button>
+      <span class="vu-wrap" title="Audio level (L/R)"><canvas id="vuMeter" width="120" height="16"></canvas></span>
     </div>
   </section>
 
   <!-- Right: inspector / effects -->
   <section class="panel inspector">
-    <div class="panel-head">Controllo effetti</div>
+    <div class="panel-head">Inspector</div>
     <div id="inspector" class="inspector-body">
-      <div class="empty">Seleziona una clip<br>per regolarne gli effetti</div>
+      <div class="empty">Select a clip<br>to adjust its effects</div>
     </div>
   </section>
 </main>
@@ -89,27 +90,27 @@
   <div class="timeline-toolbar">
     <span class="tl-title">Timeline</span>
     <div class="tl-tools" id="tlTools">
-      <button data-tool="select" class="active" title="Selezione / sposta (V)">▭</button>
-      <button data-tool="ripple" title="Ripple: taglia e fa scorrere le clip successive (B)">⇥</button>
-      <button data-tool="roll"   title="Roll: sposta il punto di taglio tra due clip (N)">⇋</button>
-      <button data-tool="slip"   title="Slip: scorre il contenuto della clip (Y)">↔</button>
-      <button data-tool="slide"  title="Slide: sposta la clip adattando i vicini (U)">⇄</button>
+      <button data-tool="select" class="active" title="Select / move (V)">▭</button>
+      <button data-tool="ripple" title="Ripple: trim and shift the following clips (B)">⇥</button>
+      <button data-tool="roll"   title="Roll: move the cut point between two clips (N)">⇋</button>
+      <button data-tool="slip"   title="Slip: shift the clip content (Y)">↔</button>
+      <button data-tool="slide"  title="Slide: move the clip and adjust its neighbours (U)">⇄</button>
       <span class="tl-sep"></span>
-      <button id="addMarker" title="Aggiungi marcatore al cursore (M)">⚑</button>
-      <button id="snapToggle" class="active" title="Magnete (snap) on/off">🧲</button>
+      <button id="addMarker" title="Add marker at cursor (M)">⚑</button>
+      <button id="snapToggle" class="active" title="Magnet (snap) on/off">🧲</button>
     </div>
     <label class="zoom">Zoom
       <input type="range" id="zoom" min="20" max="400" value="100">
     </label>
     <span class="spacer"></span>
-    <span id="durDisplay" class="muted">Durata 00:00:00:00</span>
+    <span id="durDisplay" class="muted">Duration 00:00:00:00</span>
   </div>
   <div class="timeline" id="timeline">
     <div class="tl-ruler-row">
       <div class="track-head ruler-head"></div>
       <div class="tl-ruler" id="ruler"></div>
     </div>
-    <div class="tl-tracks" id="tracks"><!-- tracce iniettate da JS --></div>
+    <div class="tl-tracks" id="tracks"><!-- tracks injected by JS --></div>
     <div class="tl-playhead" id="playhead"></div>
   </div>
 </section>
@@ -117,9 +118,9 @@
 <!-- ===== Export dialog ===== -->
 <div class="modal" id="exportModal" hidden>
   <div class="modal-card">
-    <h3>Esporta video</h3>
+    <h3>Export video</h3>
     <div class="row">
-      <label>Risoluzione</label>
+      <label>Resolution</label>
       <select id="expRes">
         <option value="1920x1080">1920×1080 (Full HD)</option>
         <option value="1280x720" selected>1280×720 (HD)</option>
@@ -127,24 +128,24 @@
       </select>
     </div>
     <div class="row">
-      <label>Formato</label>
+      <label>Format</label>
       <select id="expFmt">
         <option value="mp4">MP4 (H.264)</option>
         <option value="webm">WebM (VP9)</option>
       </select>
     </div>
     <div class="row">
-      <label>Motore</label>
+      <label>Engine</label>
       <select id="expEngine">
-        <option value="auto" selected>Automatico (server se disponibile)</option>
-        <option value="server">Server (ffmpeg, qualità piena)</option>
-        <option value="wasm">Browser (MediaRecorder, tempo reale)</option>
+        <option value="auto" selected>Automatic (server if available)</option>
+        <option value="server">Server (ffmpeg, full quality)</option>
+        <option value="wasm">Browser (MediaRecorder, real time)</option>
       </select>
     </div>
     <div id="expProgress" class="progress" hidden><div class="bar"></div><span class="lbl">0%</span></div>
     <div class="modal-actions">
-      <button data-modal="cancel">Annulla</button>
-      <button data-modal="go" class="primary">Avvia render</button>
+      <button data-modal="cancel">Cancel</button>
+      <button data-modal="go" class="primary">Start render</button>
     </div>
   </div>
 </div>

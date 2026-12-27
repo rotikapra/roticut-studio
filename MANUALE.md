@@ -29,8 +29,8 @@ automaticamente **nel browser** (vedi §10).
 |------|----------|
 | **Barra superiore** | Menu (Nuovo, Importa, Titolo, Salva/Apri, Esporta) e tema chiaro/scuro 🌙/☀️ |
 | **Media** (sinistra) | I file importati. Si trascinano in timeline |
-| **Programma** (centro) | Anteprima del montaggio + comandi di riproduzione |
-| **Controllo effetti** (destra) | Effetti, keyframe, transizioni e testo della clip selezionata |
+| **Anteprima** (centro) | Anteprima del montaggio + comandi di riproduzione |
+| **Inspector** (destra) | Effetti, keyframe, transizioni e testo della clip selezionata |
 | **Timeline** (in basso) | Le tracce video (V) e audio (A) con le clip |
 
 ---
@@ -79,7 +79,7 @@ Clic sul **righello** per spostare il cursore nel tempo.
 
 ## 6. Effetti
 
-Seleziona una clip: nel pannello **Controllo effetti** trovi tre gruppi.
+Seleziona una clip: nel pannello **Inspector** trovi tre gruppi.
 
 - **Movimento:** Posizione X/Y, Scala, Rotazione, Opacità, Capovolgi orizz./vert.
 - **Colore:** Luminosità, Contrasto, Saturazione, Esposizione, Tonalità,
@@ -155,7 +155,7 @@ Seleziona la clip entrante e scegli il **tipo** in *Transizione in entrata*:
 
 1. Menu **Titolo**: crea una clip-titolo nel pannello *Media*.
 2. Trascinala su una traccia video (in alto, così sta sopra il video).
-3. Selezionala: nel pannello *Controllo effetti* trovi l'editor completo.
+3. Selezionala: nel pannello *Inspector* trovi l'editor completo.
 
 **Stili titolo:** in cima, una griglia di **preset** (Bianco semplice, Contorno
 nero, Giallo cinema, Lower third, Impatto rosso, Elegante serif): un clic applica
@@ -212,7 +212,7 @@ Pulsante 🌙/☀️ nella barra superiore. La scelta viene ricordata.
 
 ## 13. Audio avanzato (volume, pan, ducking, VU)
 
-Seleziona una **clip audio**: nel pannello *Controllo effetti* trovi il gruppo **Audio**.
+Seleziona una **clip audio**: nel pannello *Inspector* trovi il gruppo **Audio**.
 
 - **Volume con keyframe:** premi **◆** accanto a *Volume* per animare il volume nel
   tempo (es. una dissolvenza manuale). Come per gli effetti, compare la curva di
@@ -338,6 +338,6 @@ un montaggio complesso, o costruire composizioni a più livelli.
   valore base (i keyframe non sono interpolati lato server). Il **color grading
   avanzato** (curve, Lift/Gamma/Gain, Secondaria HSL) e le **sequenze annidate**
   sono resi solo nell'export **browser**. Per la massima fedeltà usa il browser.
-- I formati `.prproj` (binario proprietario) e AAF non sono supportati;
+- I formati di progetto nativi proprietari di altri editor e AAF non sono supportati;
   l'interscambio avviene via EDL/FCPXML.
 

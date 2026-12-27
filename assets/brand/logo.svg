@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img"><title>Rotikapra — The Round Book</title>
+<defs><clipPath id="roti"><circle cx="128" cy="128" r="114"/></clipPath></defs>
+<g clip-path="url(#roti)">
+<path fill="#F2A73B" d="M0 0H256L256 101C196 87 148 95 128 129C108 95 60 87 0 101Z"/>
+<path fill="#D9482B" d="M0 116C60 102 108 110 128 144C148 110 196 102 256 116L256 151C196 137 148 145 128 179C108 145 60 137 0 151Z"/>
+<path fill="#1F8F88" d="M0 166C60 152 104 159 123.5 189V256H0Z"/>
+<path fill="#1F8F88" d="M256 166C196 152 152 159 132.5 189V256H256Z"/>
+</g>
+</svg>

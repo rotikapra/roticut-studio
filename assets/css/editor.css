@@ -18,9 +18,6 @@
   --text-mute:     #6c6c75;
 
   /* brand / accent (indaco→viola, selezione = azzurro) */
-  --pr-deep:       #2a1a4e;
-  --pr-deep-2:     #11052b;
-  --pr-glow:       #d2a8ff;   /* "Pr" lavanda */
   --accent:        #5a8fd6;   /* selezione/azzurro */
   --accent-soft:   #3a6aa8;
   --focus:         #8fb6e8;
@@ -63,7 +60,6 @@
   --clip-audio-hd: #6fbb93;
   --clip-sel:      #c79a14;
 }
-[data-theme="light"] .logo { color: var(--pr-glow); } /* il logo resta indaco */
 [data-theme="light"] .monitor-stage {
   background: repeating-conic-gradient(#8f8f96 0% 25%, #9a9aa2 0% 50%) 0 0 / 22px 22px;
 }
@@ -115,16 +111,7 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
   border-bottom: 1px solid var(--line);
 }
 .brand { display: flex; align-items: center; gap: 9px; }
-.logo {
-  width: 30px; height: 30px;
-  display: grid; place-items: center;
-  font-weight: 800; font-size: 14px; letter-spacing: -.5px;
-  color: var(--pr-glow);
-  background: linear-gradient(150deg, var(--pr-deep), var(--pr-deep-2));
-  border: 1px solid #4b2e7a;
-  border-radius: 6px;
-  box-shadow: inset 0 0 12px rgba(168,108,255,.25);
-}
+.logo { width: 30px; height: 30px; display: block; flex: none; }
 .brand-name { font-weight: 600; letter-spacing: .3px; color: #e7e7ec; }
 
 .menu { display: flex; gap: 2px; }
