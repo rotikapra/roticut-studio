@@ -4,6 +4,11 @@ A **multitrack video editor that runs in the browser**.
 HTML5 + JavaScript frontend (ES modules, no build step), PHP + SQLite backend,
 final render with **ffmpeg** (server) and a **browser fallback** (offline).
 
+## 🎥 Demo
+[![RotiCut Studio demo: importing media, editing on the timeline, effects, transitions and titles](docs/demo/preview.gif)](docs/demo/roticut-demo.mp4)
+
+▶️ **[Watch the full demo video (MP4, 2.5 min)](docs/demo/roticut-demo.mp4)**
+
 ## ✨ Features
 - **Multitrack timeline**: drag & drop, trim, split, move, snap, zoom.
 - **Pro tools**: **Ripple, Roll, Slip, Slide**, **markers** and a **magnet**
