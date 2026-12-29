@@ -5,9 +5,9 @@ HTML5 + JavaScript frontend (ES modules, no build step), PHP + SQLite backend,
 final render with **ffmpeg** (server) and a **browser fallback** (offline).
 
 ## 🎥 Demo
-[![RotiCut Studio demo: importing media, editing on the timeline, effects, transitions and titles](docs/demo/preview.gif)](docs/demo/roticut-demo.mp4)
+[![RotiCut Studio demo: importing media, editing on the timeline, effects, transitions and titles](docs/demo/preview.gif)](docs/demo/roticut-demo-short.mp4)
 
-▶️ **[Watch the full demo video (MP4, 2.5 min)](docs/demo/roticut-demo.mp4)**
+▶️ **[Watch the short demo (45 s)](docs/demo/roticut-demo-short.mp4)** · [Full-length demo (2.5 min, download)](docs/demo/roticut-demo.mp4)
 
 ## ✨ Features
 - **Multitrack timeline**: drag & drop, trim, split, move, snap, zoom.
